@@ -1,4 +1,16 @@
-# 空間角色合照 v3
+# 空間角色合照 v3.2：統一入口、深度優先
+
+目前同一個 `ar-photo/` 入口自動區分：iPhone／iPad → Apple AR；Android → Google AR／WebXR；其餘裝置 → 桌機合照。桌機按「開始合照」後先檢查可用深度串流，再降級成無深度 Webcam 疊合，不需要遊客選擇攝影機 SDK。
+
+**現場主機請先執行 `kiosk/start-auto.cmd`，開啟 `http://127.0.0.1:8787/`。** 模式優先序為 Femto Bolt 有效串流 → RealSense 有效串流 → Webcam。沒有 SDK、未接設備或串流錯誤都可能導致深度不可用；程式不會誤報「確定沒有接相機」。相機接入仍未完成實機驗收。
+
+直接在公開 HTTPS 網站開啟也可走 Webcam。公開頁只讀取本機服務的可用狀態；若找到深度模式，轉到 localhost 處理影像。瀏覽器可能要求本機連線權限，拒絕或連不到服務時使用 Webcam，並清楚提示無法確認深度狀態。僅 Push 到 GitHub 不會安裝 SDK 或啟動本機服務。
+
+Webcam 模式的操作畫面會標記「無深度圖層疊合」，JPEG 只在測試階段加上文字，正式拍攝不加，停用地面估算與深度遮擋；不是地面 AR。深度模式仍使用深度估算可見平面，不是完整地形網格。模擬模式只在明確使用 start-simulator.cmd 及其模擬網址時啟用，不能被自動模式當成真實深度。
+
+v3.2 的新測試：4 個相機選擇測試、8 個路由測試、無 SDK 的自動降級、640×480 合成 MediaStream 的 Webcam 合照、以及模擬深度地面回歸通過。實體 Webcam、深度相機與公開網頁的本機連線權限仍需現場驗收。詳細記錄見此次交付的「整合模式-v3.2驗證.md」。
+
+下列為手機 AR 與基礎素材說明；機台最新操作以 kiosk/README.md 的 v3.2 章節為準。
 
 2026-12-07。這版取代舊的二維相機貼圖版。所有網站執行檔與素材位於 `ar-photo/`；不修改根頁與 `world/`。沒有替使用者提交、推送或遠端部署。
 
@@ -60,3 +72,14 @@ Service Worker 只負責 `ar-photo/` 範圍。首次快取介面與海報，另�
 - https://developers.google.com/ar/develop/webxr/arcore-comparison
 - https://developer.apple.com/quick-look-gallery/
 - https://developer.apple.com/videos/play/wwdc2019/612/
+
+## v3.1：自動裝置入口
+偵測 iPhone／iPad、Android、桌機，手機只顯示對應系統入口，保留手動選項以處理辨識錯誤。桌機顯示 Webcam 機台需另設定位與拍照流程，沒有假裝已支援。7 種裝置辨識案例已通過；未新增或驗證深度相機整合。
+
+
+## 深度合照機台原型 01
+新增 kiosk/，可先使用模擬彩色／深度測試地面估算、動畫角色、遮擋與 JPEG 合成；Femto Bolt／RealSense 接入屬尚未實機驗證的草稿。雙擊 kiosk/start-simulator.cmd，在本機 Chrome／Edge 開 http://127.0.0.1:8787/kiosk/。完整說明見 kiosk/README.md。此流程不需要先 Push 到 GitHub，也不能只靠 GitHub Pages 執行。
+
+
+## 測試與正式照片
+在機台展開「拍攝階段與照片標記」，選擇「測試階段」時照片加模式文字，選擇「正式拍攝」時輸出乾淨照片。操作畫面的模式提示都保留。切換階段會清除舊預覽，請重新拍攝。若活動期間要預設為正式，將 kiosk/settings.js（相對主 ar-photo）中的 DEFAULT_STAGE 改為 production；預設目前是 test。此設定不會改變相機分流或深度能力。

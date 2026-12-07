@@ -2,22 +2,22 @@
 const $=id=>document.getElementById(id);
 const model=$('character');
 const metrics=new Map();
-const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const isAndroid=/Android/i.test(navigator.userAgent);
+function detectDevice(nav){const ua=nav.userAgent||'',platform=nav.userAgentData?.platform||nav.platform||'';if(/iPad|iPhone|iPod/.test(ua)||(/Mac/i.test(platform)&&nav.maxTouchPoints>1))return 'ios';if(/Android/i.test(platform+' '+ua))return 'android';if(/Win|Mac|Linux|CrOS/i.test(platform+' '+ua)&&!nav.userAgentData?.mobile&&!/Mobile/i.test(ua))return 'desktop';return 'unknown'}
+const detectedDevice=detectDevice(navigator);
+let selectedDevice=detectedDevice;
 let loaded=false,loading=false,xrSupported=false,registration=null;
 function metric(name,value){metrics.set(name,value);$('metrics').replaceChildren(...[...metrics].flatMap(([key,val])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=val;return[dt,dd]}))}
 const elapsed=()=>`${Math.round(performance.now())} ms`;
 function status(message){$('status').textContent=message}
-metric('版本','v3 · 動畫平面 AR');metric('介面就緒（自導覽）',elapsed());
+metric('版本','v3.2 · 深度優先整合');metric('介面就緒（自導覽）',elapsed());
 metric('目前來源',window.isSecureContext?'安全來源':'非安全來源，AR 需要 HTTPS');
 const fileURL=new URL('assets/robot-dance.glb',location.href);fileURL.hash='';
 const fallbackURL=new URL('./?ar-fallback=1#android-help',location.href);
 const params=new URLSearchParams({file:fileURL.href,mode:'ar_preferred',title:'動畫角色合照',resizable:'true',enable_vertical_placement:'false'});
 $('android-ar').href=`intent://arvr.google.com/scene-viewer/1.0?${params}#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(fallbackURL.href)};end;`;
-if(isIOS){$('android-ar').classList.add('secondary');$('device-note').textContent='偵測到 iPhone／iPad。請用 Safari 開啟 Apple AR，動畫 USDZ 會在系統檢視器播放。'}
-else if(isAndroid){$('ios-ar').classList.add('secondary');$('device-note').textContent='偵測到 Android。建議先用系統 AR 檢視器拍合照；也可展開下方的網頁 WebXR 模式。'}
-else{for(const id of ['ios-ar','android-ar'])$(id).classList.add('secondary');$('device-note').textContent='目前是桌面或未辨識的裝置。可播放 3D 動畫；地面 AR 與合照請在手機開啟同一個 HTTPS 網址。'}
-function nativeClick(event,platform){if(!window.isSecureContext||location.protocol!=='https:'){event.preventDefault();status('系統 AR 請使用可公開下載模型的 HTTPS 網址；本機預覽只驗證 3D 展示。');return}if(platform==='ios'&&!isIOS){event.preventDefault();status('此入口使用 Apple AR Quick Look，請在 iPhone／iPad Safari 開啟本頁。');return}if(platform==='android'&&!isAndroid){event.preventDefault();status('此入口使用 Android Scene Viewer，請在 Android Chrome 開啟本頁。');return}metric('系統 AR 啟動請求（自導覽）',elapsed());status('已請求開啟系統 AR。請掃描地面並放置角色；只有純色背景的模型預覽不代表 AR 已成功。合照用檢視器快門或系統截圖。')}
+function applyDeviceRoute(){const choice=$('device-choice').value;selectedDevice=choice==='auto'?detectedDevice:choice;const ios=selectedDevice==='ios',android=selectedDevice==='android',desktop=!ios&&!android;$('ios-ar').hidden=!ios;$('android-ar').hidden=!android;$('desktop-note').hidden=!desktop;$('webxr-details').hidden=!android;const prefix=choice==='auto'?'自動辨識：':'手動選擇：';$('device-note').textContent=prefix+(ios?'iPhone／iPad。已選好 Apple AR 入口，點下方按鈕即可開始。':android?'Android。已選好 Google AR 入口，點下方按鈕即可開始。':desktop?'電腦合照。先檢查深度攝影機，未取得深度時使用 Webcam 無深度疊合。':'尚無法確認裝置，請展開「裝置辨識不正確？」選擇裝置。');$('native-note').hidden=!ios&&!android;metric('裝置入口',selectedDevice);if(selectedDevice==='unknown')$('device-options').open=true}
+$('device-choice').addEventListener('change',applyDeviceRoute);applyDeviceRoute();
+function nativeClick(event,platform){if(!window.isSecureContext||location.protocol!=='https:'){event.preventDefault();status('系統 AR 請使用可公開下載模型的 HTTPS 網址；本機預覽只驗證 3D 展示。');return}if(platform!==selectedDevice){event.preventDefault();status('請從裝置選項選擇目前使用的手機。');return}metric('系統 AR 啟動請求（自導覽）',elapsed());status('已請求開啟系統 AR。請掃描地面並放置角色；只有純色背景的模型預覽不代表 AR 已成功。合照用檢視器快門或系統截圖。')}
 $('ios-ar').addEventListener('click',e=>nativeClick(e,'ios'));
 $('android-ar').addEventListener('click',e=>nativeClick(e,'android'));
 if(new URLSearchParams(location.search).has('ar-fallback')){status('系統 AR 未能啟動。請確認 Google app、Google Play Services for AR 與機型支援；可改試下方 WebXR，或先播放 3D 預覽。');$('android-help').open=true}
@@ -41,3 +41,4 @@ window.addEventListener('load',()=>{metric('頁面 load（自導覽）',elapsed(
 function workerRequest(worker,type,timeout=60000){return new Promise((resolve,reject)=>{const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();reject(new Error('timeout'))},timeout);channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();event.data.ok?resolve(event.data):reject(new Error(event.data.error||'cache failed'))};worker.postMessage({type},[channel.port2])})}
 if('serviceWorker'in navigator&&window.isSecureContext){navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(async reg=>{registration=reg;await navigator.serviceWorker.ready;const worker=reg.active||navigator.serviceWorker.controller;if(worker){const state=await workerRequest(worker,'STATUS');$('cache-status').textContent=state.preview?'網頁與 3D 預覽素材已快取。':'網頁已快取；3D 素材可另外準備。'}}).catch(()=>$('cache-status').textContent='網站快取無法啟用，請保持連網。')}else $('cache-status').textContent='此來源／瀏覽器無法啟用離線快取。';
 $('offline').onclick=async()=>{const button=$('offline');button.disabled=true;try{const worker=registration?.active||navigator.serviceWorker.controller;if(!worker)throw new Error('no worker');$('cache-status').textContent='下載並快取本地引擎、模型與海報…';await workerRequest(worker,'CACHE_PREVIEW');$('cache-status').textContent='離線 3D 預覽素材已備妥。系統 AR 仍請保持連網。';metric('離線預覽完成（自導覽）',elapsed())}catch{$('cache-status').textContent='離線素材準備未完成，請保持連網重試。'}finally{button.disabled=false}};
+

@@ -1,0 +1,11 @@
+import * as THREE from 'three';
+export function pointFromDepth(meta,depth,u,v){const value=depth[v*meta.width+u]*meta.depth_unit_m;if(value<=0||!Number.isFinite(value))return null;return new THREE.Vector3((u-meta.cx)*value/meta.fx,(meta.cy-v)*value/meta.fy,-value)}
+export function estimateFloor(meta,depth){
+  const points=[];for(let v=Math.floor(meta.height*.52);v<meta.height;v+=4)for(let u=8;u<meta.width-8;u+=4){const p=pointFromDepth(meta,depth,u,v);if(p&&-p.z>.7&&-p.z<7)points.push(p)}
+  if(points.length<80)throw new Error('有效地板深度不足，請讓相機拍到更多地面。');
+  let seed=12345;const pick=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return points[seed%points.length]};let best=null;
+  for(let iteration=0;iteration<100;iteration++){const a=pick(),b=pick(),c=pick(),normal=new THREE.Vector3().subVectors(b,a).cross(new THREE.Vector3().subVectors(c,a));if(normal.lengthSq()<1e-6)continue;normal.normalize();if(normal.y<0)normal.negate();if(normal.y<.6)continue;const plane=new THREE.Plane().setFromNormalAndCoplanarPoint(normal,a);if(plane.constant<.25||plane.constant>2.5)continue;let score=0;for(const p of points)if(Math.abs(plane.distanceToPoint(p))<.035)score++;if(!best||score>best.score)best={plane,score,ratio:score/points.length,samples:points.length}}
+  if(!best||best.ratio<.35)throw new Error('未找到足夠一致的地面，請換角度、增加可見地板後重試。');return best;
+}
+export function setProjection(camera,meta){const {width:w,height:h,fx,fy,cx,cy}=meta,n=.05,f=30;camera.projectionMatrix.set(2*fx/w,0,1-2*cx/w,0,0,2*fy/h,2*cy/h-1,0,0,0,-(f+n)/(f-n),-2*f*n/(f-n),0,0,-1,0);camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()}
+export function validateMeta(meta,remaining){if(!meta.aligned||!meta.rectified||meta.depth_encoding!=='uint16-le'||meta.color_encoding!=='png')throw new Error('不支援的影像格式或未校正的資料。');if(!Number.isInteger(meta.width)||!Number.isInteger(meta.height)||meta.width<1||meta.height<1||meta.width*meta.height>10000000)throw new Error('影像尺寸不合法。');if(![meta.fx,meta.fy,meta.cx,meta.cy,meta.depth_unit_m].every(Number.isFinite)||meta.fx<=0||meta.fy<=0||meta.depth_unit_m<=0)throw new Error('相機校正資料不合法。');if(meta.depth_bytes!==meta.width*meta.height*2||meta.color_bytes<8||meta.color_bytes+meta.depth_bytes!==remaining)throw new Error('影像長度不符合資料格式。')}
