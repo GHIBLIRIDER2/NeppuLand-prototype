@@ -1,0 +1,16 @@
+{
+  "height_m": 1.1,
+  "source_scale": 0.21883644216916492,
+  "start": 1.0,
+  "end": 81.0,
+  "up_axis": "Y",
+  "meters_per_unit": 1.0,
+  "meshes": 14,
+  "animations": [
+    {
+      "path": "/Character/Character_110cm/RootNode/RobotArmature/Armature/Dance",
+      "rotation_samples": 80,
+      "rotations_change": true
+    }
+  ]
+}

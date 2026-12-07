@@ -1,7 +1,31 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101918"><title>RIDER｜一起入鏡</title><link rel="stylesheet" href="style.css"><script src="app.js" defer></script></head>
-<body><main><header><a class="brand" href="./">RIDER<span>PHOTO LAB / 01</span></a><span class="pill">本機合成 · 不上傳</span></header>
-<section class="intro"><p class="eyebrow">TAKE A LITTLE RIDER WITH YOU</p><h1>今天，和 RIDER 一起入鏡。</h1><p>開啟相機，移動小夥伴，留下你的專屬合照。</p></section>
-<div class="layout"><section class="camera-panel" aria-label="相機預覽"><div id="stage"><video id="video" playsinline muted autoplay></video><canvas id="overlay" aria-label="可拖曳吉祥物的位置"></canvas><div id="welcome"><span class="orb">R</span><h2>你的下一張旅途紀念</h2><p>只使用相機，不錄音。照片保留在你的裝置。</p><button id="start">開啟相機</button></div><span class="mode">螢幕定位 · 無卡片追蹤</span></div><p id="status" role="status" aria-live="polite">準備好了，請開啟相機。</p></section>
-<aside><div class="step">01 / 佈置你的合照</div><h2>小夥伴，站這裡。</h2><p>在畫面上拖曳吉祥物；也能用下方滑桿調整。</p><label>大小<input id="size" type="range" min="15" max="65" value="36"></label><label>左右位置<input id="posX" type="range" min="0" max="100" value="72"></label><label>上下位置<input id="posY" type="range" min="0" max="100" value="66"></label><label class="check"><input id="mirror" type="checkbox">鏡像相機（自拍適用）</label><div class="row"><button id="switch" class="secondary" disabled>切換鏡頭</button><button id="stop" class="secondary" disabled>關閉相機</button></div><button id="capture" disabled>拍下這一刻</button><p class="note">RIDER 為示意吉祥物，並非正式品牌造型。此模式固定在螢幕上，不會跟隨實體卡片或環境。</p><details><summary>載入時間與離線狀態</summary><dl id="metrics"></dl><p id="offline">離線快取準備中…</p><p class="note">首次開啟需連網。快取完成後可嘗試離線重開；瀏覽器仍可能清除快取。</p></details></aside></div>
-<section id="result" hidden><div class="step">02 / 帶走這一刻</div><h2>合照完成。</h2><img id="photo" alt="你與 RIDER 的合成照片"><div class="row"><a id="download" class="button" download="rider-photo.jpg">下載照片</a><button id="share" class="secondary" hidden>分享／儲存</button><button id="retake" class="secondary">重新拍攝</button></div><p>手機若未直接下載，可長按照片儲存，或使用分享功能。公共機台請在下載後按「重新拍攝」清除預覽；機台照片不會自動傳到遊客手機。</p></section><footer>RIDER PHOTO LAB <span>輕量體驗 / 相片不離開裝置</span></footer></main></body></html>
+<html lang="zh-Hant">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b19"><title>空間角色合照｜AR 效果測試</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><script src="app.js" defer></script></head>
+<body><main>
+<header><a href="./" class="brand">空間合照<span>AR EXPERIENCE / DEMO 03</span></a><span class="tag">動畫 3D · 地面放置</span></header>
+<section class="intro"><p class="eyebrow">BRING A CHARACTER INTO YOUR SPACE</p><h1>讓小夥伴，<br>走進你的現場。</h1><p>掃描地面、放置會跳舞的機器人，再和它拍一張合照。</p></section>
+<div class="layout"><section class="preview-panel" aria-label="角色三維預覽">
+<div class="scene"><span class="scene-label" id="scene-label">角色預覽 · 不是相機畫面</span>
+<model-viewer id="character" src="assets/robot-dance.glb" ios-src="assets/robot-dance.usdz" poster="assets/robot-poster.png" alt="公開授權的跳舞機器人角色" camera-controls touch-action="pan-y" autoplay animation-name="Dance" ar ar-modes="webxr" ar-placement="floor" shadow-intensity="1" shadow-softness="1" exposure="1" environment-image="neutral" camera-target="0m 0.55m 0m" camera-orbit="0deg 78deg 3m" min-camera-orbit="auto 0deg 1m" max-camera-orbit="auto 90deg 5m" interaction-prompt="none" loading="eager">
+<img slot="poster" id="poster" src="assets/robot-poster.png" width="640" height="640" alt="機器人的立體造型預覽；載入 3D 後會播放動畫">
+<button slot="ar-button" hidden aria-hidden="true"></button>
+<div slot="exit-webxr-ar-button" class="xr-bar"><button id="exit-xr">結束 AR</button><span>合照請使用手機截圖</span></div>
+</model-viewer>
+<button id="load-preview" class="load-preview">播放 3D 動畫預覽<span>約 1.5 MB，點擊後載入</span></button>
+<div id="progress" hidden role="status">載入 3D 引擎與角色…</div>
+</div><p class="caption">RobotExpressive / CC0 公開授權 · 基準身高約 110 cm</p>
+<div class="preview-controls"><button id="pause" class="small" disabled>暫停動畫</button><button id="reset-view" class="small" disabled>重設視角</button><span>拖曳旋轉 · 雙指縮放</span></div>
+</section>
+<aside><p class="eyebrow">01 / 走進 AR</p><h2>先找到一塊地面。</h2><p id="device-note">請用手機 Safari 或 Chrome 開啟，選擇對應的系統 AR 入口。</p>
+<a id="ios-ar" class="button platform" rel="ar" href="assets/robot-dance.usdz#allowsContentScaling=1"><img src="assets/robot-poster.png" width="26" height="26" alt=""><span>iPhone：放到現場並合照<small>開啟 Apple AR Quick Look</small></span><b aria-hidden="true">↗</b></a>
+<a id="android-ar" class="button platform" href="#android-help"><span>Android：放到現場並合照<small>開啟 Google Scene Viewer</small></span><b aria-hidden="true">↗</b></a>
+<p class="subtle">以上會從網頁開啟系統 AR 檢視器，使用後鏡頭掃描平面。請先讓另一位同事拿手機拍攝。</p>
+<div id="status" role="status" aria-live="polite">等待選擇 AR 模式。</div>
+<details id="webxr-details"><summary>Android：留在網頁內體驗地面 AR</summary><p>先載入 3D 預覽，確認動畫可播放，再開始 WebXR。使用緩慢移動的後鏡頭找地面，找到後放置角色。</p><button id="webxr" disabled>檢查裝置支援中…</button><p id="webxr-note" class="subtle">此模式的照片請使用手機截圖；網頁不會假裝已取得 AR 相機背景。</p></details>
+<details><summary>這個版本能辨識什麼？</summary><p>AR 模式能將角色放置在偵測到的平面，並隨手機位置改變觀看角度。上方角色預覽只是 3D 展示，不是地面定位。</p><p>此版沒有實作深度圖、完整地形網格或人物遮擋。不保證角色會被真人、桌腳或其他物體擋住。</p></details>
+</aside></div>
+<section class="guide" aria-labelledby="guide-title"><p class="eyebrow">02 / 留下合照</p><h2 id="guide-title">找到地面後，讓同事站在角色旁邊。</h2><ol><li><strong>掃描</strong><p>找光線充足、有紋理的地板，緩慢左右移動手機。避開鏡面、純白地面與昏暗區域。</p></li><li><strong>放置</strong><p>依系統提示把角色放到地面，移動或雙指縮放。切換到 AR／在空間中檢視；只有白底模型不代表地面 AR 成功。</p></li><li><strong>合照</strong><p>使用 AR 檢視器提供的快門與儲存／分享。若該版本沒有快門，使用手機系統截圖；WebXR 也使用系統截圖。</p></li></ol><p class="privacy">照片由手機／系統 AR 檢視器處理，本網站沒有照片上傳或雲端相簿。離開系統檢視器後，頁面不會收到拍攝結果。</p></section>
+<section class="diagnostics"><details><summary>測試狀態、載入時間與離線預覽</summary><dl id="metrics"></dl><p id="cache-status">檢查網站快取…</p><button id="offline" class="small">準備離線 3D 預覽</button><p class="subtle">離線準備只包含網頁與 3D 預覽。系統 AR 檢視器可能另行下載模型，因此首次及系統 AR 測試請保持連網。</p><a class="text-link" href="README.md">版本說明與驗收範圍</a></details><details id="android-help"><summary>AR 無法開啟或只有 3D？</summary><p>iPhone 請用 Safari，Android 請用 Chrome 並更新 Google app 與 Google Play Services for AR。Android 還需要 ARCore 支援的機型。請用 HTTPS 正式網址，不要使用通訊軟體內建瀏覽器。</p><p>PC 與不支援 AR 的裝置仍可看動畫預覽；這不代表已完成地面掃描。相機與空間追蹤權限需允許。若掃描失敗，換一塊光線足、有紋理的地面重試。</p></details></section>
+<noscript><p>JavaScript 未啟用。iPhone 仍可點上方 Quick Look 入口；動畫預覽與 Android 入口需要啟用 JavaScript。</p></noscript>
+<footer><span>空間角色合照 · v3</span><a href="CREDITS.md">模型與程式授權</a><span>合照展示 / 平面定位</span></footer>
+</main></body></html>
