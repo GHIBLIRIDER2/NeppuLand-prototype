@@ -1,7 +1,7 @@
 'use strict';
-const PREFIX='ar-photo-',CACHE='ar-photo-v3-5-0-standee';
-const SHELL=['./','./index.html','./visitor.css','./visitor.js','./model-config.js','./startup-loader.js','./entry-device.js','./assets/start-photo.svg','./ground-ar.js','./ground-lock.js','./xr-photo.js','./standee-media.js','./assets/robot-poster.png'];
-const FAST=['./ground-ar-3.5.0.min.js','./kiosk/vendor/three.module.js','./kiosk/vendor/three.core.js','./kiosk/vendor/GLTFLoader.js','./kiosk/vendor/utils/BufferGeometryUtils.js','./kiosk/vendor/utils/SkeletonUtils.js'];
+const PREFIX='ar-photo-',CACHE='ar-photo-v3-5-1-media-resume';
+const SHELL=['./','./index.html','./visitor.css','./visitor.js','./visibility.js','./model-config.js','./startup-loader.js','./entry-device.js','./assets/start-photo.svg','./ground-ar.js','./ground-lock.js','./xr-photo.js','./standee-media.js','./assets/robot-poster.png'];
+const FAST=['./ground-ar-3.5.1.min.js','./kiosk/vendor/three.module.js','./kiosk/vendor/three.core.js','./kiosk/vendor/GLTFLoader.js','./kiosk/vendor/utils/BufferGeometryUtils.js','./kiosk/vendor/utils/SkeletonUtils.js'];
 const PREVIEW=['./vendor/model-viewer-4.4.0.min.js','./assets/robot-dance.glb'];
 const ALLOWED=[...SHELL,...FAST,...PREVIEW,'./assets/standee-demo.usdz','./assets/robot-dance.usdz','./README.md','./CREDITS.md'].map(path=>new URL(path,self.registration.scope).href);
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));

@@ -19,6 +19,7 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
  character.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false}});
  log('動畫模型',`已載入；精確頂點貼地，自訂模型已就緒；${clip?.name||'無動畫'}`);
  async function start(){
+  if(document.visibilityState!=='visible'){say('請回到此頁面，再按「開始拍照」。');return}
   if(renderer||session)return;
   button.disabled=true;tell('正在開啟相機，請允許權限…');const preview=document.getElementById("photo-preview");if(preview)preview.hidden=true;
   try{
@@ -35,7 +36,7 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
    await renderer.xr.setSession(session);try{binding=new XRWebGLBinding(session,renderer.getContext())}catch{binding=null}if(shutter){shutter.disabled=true;shutter.hidden=false;}setEditing(false);space=renderer.xr.getReferenceSpace();const viewerSpace=await session.requestReferenceSpace('viewer');source=await session.requestHitTestSource({space:viewerSpace,entityTypes:['plane']});
    if(!source)throw Error('系統未提供地面命中來源');lock.reset();anchor=null;hit=null;lastTime=0;placing=false;previousTracking=undefined;place.disabled=true;reset.disabled=false;log('地面偵測','hit-test 必要功能已取得，等待穩定水平面');log('錨點','尚未放置');tell('緩慢移動手機，尋找地面。');
    renderer.setAnimationLoop(render);if(mode==='standee')media?.play().catch(()=>tell('請點選「播放立牌」開始影片。'));
-  }catch(e){log('網頁 AR 啟動',`${e.name}: ${e.message}`);say('地面 AR 無法啟動：'+e.message);if(session)await session.end().catch(()=>{});else cleanup()}
+  }catch(e){log('網頁 AR 啟動',`${e.name}: ${e.message}`);say(document.visibilityState!=='visible'?'請回到此頁面，再按「開始拍照」。':e.name==='NotAllowedError'?'未取得相機或 AR 權限，請允許後重試。':'相機 AR 未能啟動，請回到本頁重新按「開始拍照」。');if(session)await session.end().catch(()=>{});else cleanup()}
  }
  function render(time,frame){
   if(!frame||!space)return;frameNow=frame;const pose=frame.getViewerPose(space),tracking=!!pose&&!pose.emulatedPosition;
