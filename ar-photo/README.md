@@ -87,3 +87,7 @@ Service Worker 只負責 `ar-photo/` 範圍。首次快取介面與海報，另�
 ## v3.2.1：手機相機修正
 手機一般相機頁不查 localhost 外接深度服務，會顯示回手機地面 AR 的入口。手機相機優先要求後鏡頭，提供前後切換與授權後的相機清單。若後鏡頭 exact 條件不支援，會以偏好條件重試；UI 只在瀏覽器回報方向時才稱為前／後鏡頭。切換先停止舊串流，並在旋轉造成影像尺寸改變時更新畫幅。
 手機地面 AR 請從 ar-photo 主入口使用 Android 系統 AR／WebXR，不是以外接 Femto Bolt／RealSense 判定手機是否支援。Webcam 一般合照模式仍沒有地面偵測。
+
+## v3.2.2：固定可見的手機 AR 入口
+新增 ar.html 與 ar-entry.js，Android／iPhone AR 按鈕不依賴裝置辨識或 3D 引擎載入。首頁與 kiosk 頁首都加上固定連結。部署後手機可直接開 https://ghiblirider2.github.io/NeppuLand-prototype/ar-photo/ar.html ，點 Android：開啟地面 AR。這個入口不啟動 Webcam，而是請求開啟系統 Scene Viewer；若沒有安裝或無法啟動，應顯示錯誤或返回提示，不能認定為已完成 AR。
+已在本機瀏覽器確認按鈕可見、Intent 模型與 fallback URL、以及非 HTTPS 來源阻擋提示。尚未以 S10e 驗證原生 AR 啟動與地面追蹤。
