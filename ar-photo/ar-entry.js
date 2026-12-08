@@ -3,8 +3,8 @@ const $=id=>document.getElementById(id),message=$('ar-entry-status'),viewer=$('w
 const checks=new Map();let supported=false,ready=false,leftPage=false,timer;
 function check(k,v){checks.set(k,v);$('ar-checks').replaceChildren(...[...checks].flatMap(([k,v])=>{const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v;return[a,b]}));$('check-text').value=[...checks].map(([k,v])=>`${k}: ${v}`).join('\n')}
 function say(t){message.textContent=t}
-check('入口版本','v3.2.3');check('安全網址',isSecureContext?'是':'否');check('瀏覽器',navigator.userAgent);check('深度圖／人物遮擋','本版未啟用');
-const model=new URL('assets/robot-dance.glb',location.href),fallback=new URL('ar.html?ar-launch=failed',location.href);
+check('入口版本','v3.2.4');check('接地模型','腳底原點校正＋內嵌柔和接地影');check('安全網址',isSecureContext?'是':'否');check('瀏覽器',navigator.userAgent);check('深度圖／人物遮擋','本版未啟用');
+const model=new URL('assets/robot-grounded.glb',location.href),fallback=new URL('ar.html?ar-launch=failed',location.href);
 function intent(pkg,mode){const params=new URLSearchParams({file:model.href,mode,title:'動畫角色地面 AR',resizable:'true',enable_vertical_placement:'false'});return `intent://arvr.google.com/scene-viewer/1.0?${params}#Intent;scheme=https;package=${pkg};action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(fallback.href)};end;`}
 $('android-ground-ar').href=intent('com.google.android.googlequicksearchbox','ar_preferred');$('android-service-ar').href=intent('com.google.ar.core','ar_only');
 if(new URLSearchParams(location.search).get('ar-launch')==='failed'){check('系統 AR 入口','已返回失敗頁');say('系統 AR 未啟動，請查看下方檢查結果。')}
