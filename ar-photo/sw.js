@@ -1,5 +1,5 @@
 'use strict';
-const PREFIX='ar-photo-',CACHE='ar-photo-v3-2-4-ground-contact';
+const PREFIX='ar-photo-',CACHE='ar-photo-v3-3-0-required-hit-test';
 const SHELL=['./','./index.html','./style.css','./app.js','./assets/robot-poster.png'];
 const PREVIEW=['./vendor/model-viewer-4.4.0.min.js','./assets/robot-dance.glb'];
 const ALLOWED=[...SHELL,...PREVIEW,'./assets/robot-dance.usdz','./README.md','./CREDITS.md'].map(path=>new URL(path,self.registration.scope).href);

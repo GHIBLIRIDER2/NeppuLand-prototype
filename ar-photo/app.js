@@ -9,7 +9,7 @@ let loaded=false,loading=false,xrSupported=false,registration=null;
 function metric(name,value){metrics.set(name,value);$('metrics').replaceChildren(...[...metrics].flatMap(([key,val])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=val;return[dt,dd]}))}
 const elapsed=()=>`${Math.round(performance.now())} ms`;
 function status(message){$('status').textContent=message}
-metric('版本','v3.2.4 · 手機 AR 支援檢查');metric('介面就緒（自導覽）',elapsed());
+metric('版本','v3.3.0 · 手機 AR 支援檢查');metric('介面就緒（自導覽）',elapsed());
 metric('目前來源',window.isSecureContext?'安全來源':'非安全來源，AR 需要 HTTPS');
 const fileURL=new URL('assets/robot-dance.glb',location.href);fileURL.hash='';
 const fallbackURL=new URL('./?ar-fallback=1#android-help',location.href);
