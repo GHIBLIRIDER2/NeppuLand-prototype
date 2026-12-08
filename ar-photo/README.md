@@ -110,3 +110,9 @@ WebXR 改用本地 Three.js 與必要 hit-test、dom-overlay；未取得功能�
 已驗證放置狀態測試與程式語法；未完成 Android/iPhone 實機定位、錨點、陰影驗證。v3.2.4 的原點修正不能解決追蹤問題，WebXR 不再使用該 grounded 模型。
 
 瀏覽器測試：桌機無 immersive-ar 時停用入口；獨立測試頁模擬支援以確認本地 Three.js、GLTFLoader、Dance 模型完整載入，以及 requestSession 拒絕時顯示 NotSupportedError 並恢復入口。測試頁不隨成品交付。此測試不代表實機 AR 成功。
+
+
+## v3.4.0 遊客首頁
+首頁僅保留開始拍照與必要操作；Android 直接啟動必要 hit-test 的 WebXR，iPhone 保留 Quick Look，電腦前往原機台。測試說明留於 ar.html。Android 請求選用 camera-access，僅在同一 XRFrame 取得相機紋理後，使用對齊的 XRView 視角合成角色與影子為本地 JPEG，提供預覽、重拍、系統分享或下載。未取得相機影像時停用快門並提供一般相機入口；不產生沒有背景的假合照。手機實機相機讀取、方向、合成對齊與儲存仍待驗證。iOS 系統檢視器的拍攝介面由系統提供，網站不會收到照片。
+
+驗證：桌機首頁僅顯示單一開始拍照入口；WebGL2 使用合成測試紋理確認相機紋理複製、上下方向及 JPEG 輸出成功。此測試未使用實體 AR 相機。
