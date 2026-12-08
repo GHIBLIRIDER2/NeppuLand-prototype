@@ -1,4 +1,4 @@
-import {readCamera,pixelsCanvas} from './xr-photo.js';
+import {readCamera,pixelsCanvas,photoOverlayPixels} from './xr-photo.js';
 import * as T from 'three';
 import {GLTFLoader} from './kiosk/vendor/GLTFLoader.js';
 import {GroundLock} from './ground-lock.js';
@@ -59,7 +59,7 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{}}){
   const background=readCamera(renderer.getContext(),texture,w,h);renderer.resetState();const photoCamera=new T.PerspectiveCamera();photoCamera.matrixAutoUpdate=false;photoCamera.matrix.fromArray(view.transform.matrix);photoCamera.matrixWorld.copy(photoCamera.matrix);photoCamera.matrixWorldInverse.copy(photoCamera.matrixWorld).invert();photoCamera.projectionMatrix.fromArray(view.projectionMatrix);photoCamera.projectionMatrixInverse.copy(photoCamera.projectionMatrix).invert();
   const target=new T.WebGLRenderTarget(w,h),pixels=new Uint8Array(w*h*4),wasXR=renderer.xr.enabled,oldTarget=renderer.getRenderTarget();
   try{renderer.xr.enabled=false;renderer.setRenderTarget(target);renderer.setClearColor(0,0);renderer.clear();renderer.render(scene,photoCamera);renderer.readRenderTargetPixels(target,0,0,w,h,pixels)}finally{renderer.setRenderTarget(oldTarget);renderer.xr.enabled=wasXR;target.dispose()}
-  for(let i=0;i<pixels.length;i+=4){const a=pixels[i+3];if(a>0&&a<255){pixels[i]=Math.min(255,Math.round(pixels[i]*255/a));pixels[i+1]=Math.min(255,Math.round(pixels[i+1]*255/a));pixels[i+2]=Math.min(255,Math.round(pixels[i+2]*255/a));}}
+  photoOverlayPixels(pixels);
   const canvas=pixelsCanvas(background,w,h);canvas.getContext("2d").drawImage(pixelsCanvas(pixels,w,h),0,0);canvas.toBlob(blob=>{if(blob)onPhoto(blob);else tell("照片處理失敗，請重試。")},"image/jpeg",.94);
  }
  function resetModel(){setEditing(false);place.hidden=false;generation++;pendingPlace=false;anchor?.delete();anchor=null;lock.reset();root.visible=false;hit=null;place.disabled=true;log('地面放置','重新掃描，尚未放置');tell('重新尋找穩定水平面。')}

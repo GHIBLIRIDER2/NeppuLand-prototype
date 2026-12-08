@@ -12,3 +12,17 @@ export function readCamera(gl,texture,width,height){
  }finally{gl.bindVertexArray(null);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteBuffer(buffer);gl.deleteVertexArray(vao);gl.deleteFramebuffer(fbo);gl.deleteTexture(output);gl.deleteProgram(program);gl.deleteShader(vs);gl.deleteShader(fs)}
 }
 export function pixelsCanvas(pixels,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d'),data=ctx.createImageData(w,h);for(let y=0;y<h;y++)data.data.set(pixels.subarray(y*w*4,(y+1)*w*4),(h-y-1)*w*4);ctx.putImageData(data,0,0);return c}
+
+// Render targets contain linear-light, premultiplied RGBA. Canvas ImageData
+// expects straight-alpha sRGB. Camera pixels already contain display colors.
+export function photoOverlayPixels(pixels){
+ for(let i=0;i<pixels.length;i+=4){
+  const alpha=pixels[i+3]/255;
+  for(let c=0;c<3;c++){
+   const linear=alpha>0?Math.min(1,pixels[i+c]/255/alpha):0;
+   const srgb=linear<=.0031308?12.92*linear:1.055*Math.pow(linear,1/2.4)-.055;
+   pixels[i+c]=Math.round(255*srgb);
+  }
+ }
+ return pixels;
+}

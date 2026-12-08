@@ -120,3 +120,10 @@ WebXR 改用本地 Three.js 與必要 hit-test、dom-overlay；未取得功能�
 
 ## v3.4.1 快門與角色控制
 舊 QR 的 ar.html 現在導向完整遊客首頁，避免進入沒有快門的早期診斷頁；診斷頁移至 diagnostics.html。快門固定保留「拍照」文字，未準備時仍清楚可見並顯示原因。角色初始高度改 55cm，放置後提供 20–150cm 高度滑桿、左右轉向，頂部「移動角色」重新掃描並選擇位置。縮放在落地原點下的獨立群組進行，不更改定位錨點；光源及陰影跟著比例調整。相機影像不可用時仍停用快門並提供一般相機入口。手機實機仍待驗證。
+
+
+## v3.4.2 照片色彩修正
+即時輸出為 sRGB，照片的 WebGLRenderTarget 回讀為線性 RGB；先前直接交給 Canvas ImageData 當成 sRGB 造成角色變暗、色彩不一致。新增 photoOverlayPixels：先解預乘透明度，再線性轉 sRGB，僅處理角色與陰影層，不改相機底圖、不加亮或調整現場曝光。保留同一場景、燈光與動畫幀。
+
+
+iPhone 入口修正：基本裝置選擇改為不依賴 WebXR／Three.js 模組的普通腳本，辨識 userAgent 與 platform。Quick Look 使用單一圖片子元素的直接 rel=ar 連結，與 Apple 文件格式一致。iPhone 誤開 kiosk/?mode=auto 時回到手機 AR 首頁；明確 mode=webcam 時保留一般相機。手機一般相機僅請求指定 facingMode exact，失敗時報錯，或實際回報前鏡頭時停止串流，不再靜默退回理想值。主鏡頭廣角／超廣角的具體選擇仍由瀏覽器處理。

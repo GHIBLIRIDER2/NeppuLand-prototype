@@ -1,6 +1,6 @@
 'use strict';
-const PREFIX='ar-photo-',CACHE='ar-photo-v3-4-1-photo-controls';
-const SHELL=['./','./index.html','./visitor.css','./visitor.js','./ground-ar.js','./ground-lock.js','./xr-photo.js','./assets/robot-poster.png'];
+const PREFIX='ar-photo-',CACHE='ar-photo-v3-4-2-photo-color';
+const SHELL=['./','./index.html','./visitor.css','./visitor.js','./entry-device.js','./assets/start-photo.svg','./ground-ar.js','./ground-lock.js','./xr-photo.js','./assets/robot-poster.png'];
 const PREVIEW=['./vendor/model-viewer-4.4.0.min.js','./assets/robot-dance.glb'];
 const ALLOWED=[...SHELL,...PREVIEW,'./assets/robot-dance.usdz','./README.md','./CREDITS.md'].map(path=>new URL(path,self.registration.scope).href);
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
