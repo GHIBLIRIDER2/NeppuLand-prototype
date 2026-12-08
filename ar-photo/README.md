@@ -138,3 +138,25 @@ Android 首頁啟動改用本地合併壓縮引擎 648,760 bytes，加上模型 
 2. 修改 model-config.js 的 glb、usdz、animation、heightCm；glbBytes 改成實際位元組數，或設 null（顯示已下載 KB，避免錯誤百分比）。
 3. 若角色姿態或骨架不同，需重新實機確認腳底、朝向、動畫與比例。此設定套用 Android WebXR 與 iPhone 入口；桌機機台仍使用原機台模型設定。首頁縮圖另換 assets/robot-poster.png。
 4. 推送前更新 sw.js 的 CACHE 名稱，避免已訪問裝置繼續使用舊設定與同名模型快取。
+
+
+## v3.5.0 角色立牌
+首頁新增「3D 角色／角色立牌」，AR 操作畫面也能切換；預設立牌是本地透明 robot-poster.png，可直接比較。放置後切換會保留同一地面位置，可沿用大小、轉向、重新放置與拍照。素材是有實體高度的直立平面，有側面變薄的視覺，不是立體模型；不會自動繞 Y 軸朝向鏡頭。
+
+### 載入自己的素材
+- 在「角色立牌」按「選擇圖片／影片」，支援 PNG、JPG/JPEG、GIF、MP4、MOV，另接受 WebP/WebM。檔案留在本機，不會上傳。
+- 也能展開「使用素材網址」載入 HTTPS 素材；外站必須允許 CORS。長期展示可修改 model-config.js 的 standee 網址。
+- PNG／GIF 真正的 alpha 會保留；GIF 使用本地解碼器播放、處理透明索引與影格 disposal，拍照擷取當下影格。JPG 沒有 alpha。
+- MP4／MOV 是容器，實際播放與 alpha 依影片編碼、瀏覽器解碼器而定；接受副檔名不等於支援所有編碼。透明影片只在解碼器保留 alpha 時透明，黑底或綠底不會自動去背。解碼失敗顯示錯誤，保留先前素材。無聲循環播放，必要時按「播放立牌」。
+- 素材讀取／下載以實際收到位元組顯示百分比；未知總量顯示已讀 KB，並顯示處理階段與等待秒數。45 秒逾時可重選。影片目前為完整讀取後播放，不是邊下載邊播放。限制單檔 80 MB；GIF 解碼影格總像素限制 1200 萬，超過會要求縮小，避免記憶體過量。
+
+### 各裝置效果
+- Android 支援 WebXR：圖片、GIF、可解碼影片都能用必要 hit-test 放在穩定平面，沿用拍照合成；仍無人物深度遮擋。
+- iPhone：預製靜態示範立牌使用 assets/standee-demo.usdz 進入 Apple Quick Look。自行選圖／GIF／影片改用一般相機疊合，清楚顯示「一般相機 · 無地面定位」，不是自選素材的 AR 地面追蹤。若要自己素材也進入 iPhone 平面 AR，需另製對應 USDZ 並修改 standeeUsdz；無法把本地任意影片直接交給目前 Quick Look。
+- 電腦：立牌以一般 Webcam 合照，同樣無地面定位；既有 3D 深度機台入口不變。一般相機合照會使用後鏡頭偏好（手機指定 environment），沒有深度效果。
+
+### 驗證範圍
+瀏覽器已驗證 PNG alpha、GIF 動畫／透明／disposal、JPG 本機檔、H.264 MP4 解碼與播放、損壞 MOV 的錯誤提示、立牌切換、大小與轉向 UI、合成照片預覽（使用人工合成的相機串流）。未完成 Android WebXR 實機立牌、透明影片編碼相容性、真實 MOV 或 iPhone Quick Look 實機驗證。
+
+### 維護
+遊客入口載入 ground-ar-3.5.0.min.js（Three.js + GLTFLoader + GIF 解碼器合併）。改 ground-ar.js／standee-media.js 後需重新建置合併檔並更新 visitor.js 內的引擎位元組數；單純換 model-config.js 與素材不用重新建置，但要更新 sw.js 的 CACHE 名稱及版本避免同名快取。GIF 套件 MIT 授權見 vendor。

@@ -1,9 +1,9 @@
 'use strict';
-const PREFIX='ar-photo-',CACHE='ar-photo-v3-4-3-fast-start';
-const SHELL=['./','./index.html','./visitor.css','./visitor.js','./model-config.js','./startup-loader.js','./entry-device.js','./assets/start-photo.svg','./ground-ar.js','./ground-lock.js','./xr-photo.js','./assets/robot-poster.png'];
-const FAST=['./ground-ar-3.4.3.min.js','./kiosk/vendor/three.module.js','./kiosk/vendor/three.core.js','./kiosk/vendor/GLTFLoader.js','./kiosk/vendor/utils/BufferGeometryUtils.js','./kiosk/vendor/utils/SkeletonUtils.js'];
+const PREFIX='ar-photo-',CACHE='ar-photo-v3-5-0-standee';
+const SHELL=['./','./index.html','./visitor.css','./visitor.js','./model-config.js','./startup-loader.js','./entry-device.js','./assets/start-photo.svg','./ground-ar.js','./ground-lock.js','./xr-photo.js','./standee-media.js','./assets/robot-poster.png'];
+const FAST=['./ground-ar-3.5.0.min.js','./kiosk/vendor/three.module.js','./kiosk/vendor/three.core.js','./kiosk/vendor/GLTFLoader.js','./kiosk/vendor/utils/BufferGeometryUtils.js','./kiosk/vendor/utils/SkeletonUtils.js'];
 const PREVIEW=['./vendor/model-viewer-4.4.0.min.js','./assets/robot-dance.glb'];
-const ALLOWED=[...SHELL,...FAST,...PREVIEW,'./assets/robot-dance.usdz','./README.md','./CREDITS.md'].map(path=>new URL(path,self.registration.scope).href);
+const ALLOWED=[...SHELL,...FAST,...PREVIEW,'./assets/standee-demo.usdz','./assets/robot-dance.usdz','./README.md','./CREDITS.md'].map(path=>new URL(path,self.registration.scope).href);
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if((key.startsWith(PREFIX)||key.startsWith('rider-photo-'))&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
 self.addEventListener('message',event=>{if(!event.ports[0])return;event.waitUntil((async()=>{try{const cache=await caches.open(CACHE);if(event.data?.type==='CACHE_PREVIEW')await cache.addAll(PREVIEW);const hits=await Promise.all(PREVIEW.map(path=>cache.match(path)));event.ports[0].postMessage({ok:true,preview:hits.every(Boolean),version:CACHE})}catch(error){event.ports[0].postMessage({ok:false,error:String(error)})}})())});

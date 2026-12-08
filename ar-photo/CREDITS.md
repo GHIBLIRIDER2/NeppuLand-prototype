@@ -24,3 +24,6 @@
 ## 網頁應用
 
 此頁的 HTML、CSS、應用 JS 與 Service Worker 為本次專案製作。沒有遙測、照片上傳、第三方廣告、遠端字型或執行時 CDN。使用系統 AR 入口會開啟 Apple／Google 的系統檢視器，由該檢視器讀取公開的模型網址；不代表整個系統 AR 工作流程不會有平台網路請求。
+
+
+GIF 解碼：gifuct-js 2.1.2、js-binary-schema-parser 2.0.3，Matt Way，MIT。授權全文於 vendor/LICENSE-gifuct-js.txt 與 LICENSE-js-binary-schema-parser.txt。
