@@ -27,3 +27,6 @@
 
 
 GIF 解碼：gifuct-js 2.1.2、js-binary-schema-parser 2.0.3，Matt Way，MIT。授權全文於 vendor/LICENSE-gifuct-js.txt 與 LICENSE-js-binary-schema-parser.txt。
+
+
+本機 iPhone USDZ 轉換：Three.js USDZExporter（Three.js MIT，原始碼位於 vendor/exporters）。封裝依賴 fflate 0.8.3，MIT，授權於 vendor/LICENSE-fflate.txt。

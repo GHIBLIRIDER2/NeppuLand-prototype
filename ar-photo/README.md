@@ -175,3 +175,19 @@ Android 首頁啟動改用本地合併壓縮引擎 648,760 bytes，加上模型 
 切到背景、pagehide、XRSession visibility hidden 時主動結束拍攝並釋放資源；返回需使用者按「重新開始」，不在背景自動請求相機。每次重新開始建立新 renderer、reference space、hit-test source，清除舊 anchor、hit、frame、放置鎖定與追蹤狀態。所有取消／刪除／dispose 步驟獨立容錯，舊 XR hit source 在已結束工作階段拋 InvalidStateError 也不會中斷清理。舊工作階段事件與延遲回傳結果使用世代識別，避免破壞新的啟動。啟動與關閉互斥；關閉超過 4 秒時提供使用者按鈕重新開啟頁面。重新放置會重建 hit-test source。
 
 模擬測試直接執行相同 ground-ar.js（只替換 renderer 與資產 loader 為測試替身），驗證背景結束、失效來源取消報錯後清理、前景重開再取得穩定地面、重新掃描建立新來源、反覆開關及舊 end 事件不影響新 session。沒有完成實體手機鎖屏／瀏覽器生命週期驗收。
+
+
+## v3.6.0 iPhone 自選素材 AR 與放置後移動
+iPhone 自選圖片在本機使用 Three.js USDZExporter 轉換成帶 alpha 的平面 USDZ，產生 rel=ar、單一圖片子元素及 download=standee.usdz 的 blob 入口。不再自動將自選圖片改走一般 Webcam。需使用支援 Quick Look 的瀏覽器，建議 Safari；網站不會收到 Quick Look 的拍照結果。
+
+GIF／可解碼影片加入實驗性動畫烘焙：讀取完整素材後，以每秒約 4 格、最長 12 秒／最多 48 格，產生共享 alpha 圖集的平面及變形動畫；為控制大小會降低每格解析度，不保留聲音。超過長度會明確拒絕，不會偷偷截斷或改成靜態圖。顯示實際已完成影格數與打包階段，並保留前景／取消處理。影片格式與透明度仍取決於解碼器支援。
+
+Android 放置後新增前／後／左／右微調，每次約 5cm，沿相機水平視向移動並保留地面高度；修改位置時釋放舊錨點、使用新的本地固定座標（仍可能追蹤漂移）。原「移動角色」重新選擇地面入口保留，並非直接拖曳。
+
+自有 AR 操作按鈕、模式標示全部移到下方控制區，底部至少預留 44px 與 safe-area 避開手勢列；控制區可捲動。不修改 Apple 原生 Quick Look 的系統介面。
+
+驗證：瀏覽器已測自選透明圖片轉換與 blob AR 連結；產生的靜態／GIF 動畫 USDZ 經 unzip 與 OpenUSD 讀取，確認 alpha 與變形時間樣本；沿用生命周期模擬並新增放置後移動 5cm 測試。未在實體 iPhone 驗證 blob Quick Look 開啟、平面定位、動畫播放與拍照，也未在 Android 實機驗證微調。不能把 USDZ 產生成功當作 iPhone 原生 AR 已驗收。
+
+匯出器原始碼在 vendor/exporters/USDZExporter.js，Three.js MIT；壓縮封裝使用 vendor/libs/fflate.module.js（MIT）。遊客載入的合併檔為 ground-ar-3.6.0.min.js，修改來源後需重建。
+
+補充驗證：瀏覽器以產生的 H.264 MP4 實際擷取影格並成功打包為含 4 影格動畫的 USDZ；未使用使用者原始手機影片。

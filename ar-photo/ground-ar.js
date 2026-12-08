@@ -1,3 +1,4 @@
+export {buildIOSStandee} from './ios-standee.js';
 import {safely,endSession} from './session-life.js';
 import {standeeMesh} from './standee-media.js';
 export {loadStandee} from './standee-media.js';
@@ -82,7 +83,7 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
   if(!owned)return;const viewer=await owned.requestReferenceSpace('viewer');const next=await owned.requestHitTestSource({space:viewer,entityTypes:['plane']});
   if(ticket!==epoch||request!==scanEpoch||session!==owned){safely(()=>next?.cancel());return}source=next;
  }
- async function resetModel(){if(webcam){tell('一般相機沒有地面定位，可調整大小與方向。');return}if(!session||closing)return;setEditing(false);place.hidden=false;generation++;pendingPlace=false;safely(()=>anchor?.delete());anchor=null;lock.reset();root.visible=false;reticle.visible=false;place.disabled=true;lastTime=0;previousTracking=undefined;tell('重新尋找地面…');try{await rebuildHitSource()}catch(e){log('重新掃描',e.message);await stop('地面偵測已中斷，請重新開始。')}}
+ async function resetModel(){if(webcam){tell('一般相機沒有地面定位，可調整大小與方向。');return}if(!session||closing)return;setEditing(false);place.hidden=false;generation++;placing=false;pendingPlace=false;safely(()=>anchor?.delete());anchor=null;lock.reset();root.visible=false;reticle.visible=false;place.disabled=true;lastTime=0;previousTracking=undefined;tell('重新尋找地面…');try{await rebuildHitSource()}catch(e){log('重新掃描',e.message);await stop('地面偵測已中斷，請重新開始。')}}
  function cleanup(){
   generation++;scanEpoch++;pendingPlace=false;pendingPhoto=false;binding=null;starting=false;
   safely(()=>renderer?.setAnimationLoop(null));safely(()=>source?.cancel());safely(()=>anchor?.delete());anchor=null;source=null;session=null;space=null;hit=null;frameNow=null;lastTime=0;placing=false;previousTracking=undefined;lock.reset();safely(()=>media?.pause());cameraStream?.getTracks().forEach(t=>safely(()=>t.stop()));cameraStream=null;video?.remove();video=null;character?.removeFromParent();standeeRoot.removeFromParent();
@@ -95,6 +96,12 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
  window.addEventListener('pageshow',event=>{if(event.persisted){stop('已返回合照頁，請重新開始掃描地面。')}});
  const size=document.getElementById('xr-size'),sizeText=document.getElementById('xr-size-value');if(size){size.min=String(Math.min(baseHeightCm,Number(modelOptions.minCm)||20));size.max=String(Math.max(baseHeightCm,Number(modelOptions.maxCm)||150));size.value=String(baseHeightCm)}
  function applySize(){if(!content)return;const cm=Number(size?.value||55);content.scale.setScalar(cm/baseHeightCm);if(sizeText)sizeText.textContent=cm+' 公分'}
+ function move(dx,dz){
+  if(!root||!lock.locked||!root.visible)return;
+  const poseCamera=webcam?camera:renderer.xr.getCamera(),e=poseCamera.matrixWorld.elements,right=new T.Vector3(e[0],0,e[2]).normalize(),forward=new T.Vector3(-e[8],0,-e[10]).normalize(),delta=right.multiplyScalar(dx*.05).add(forward.multiplyScalar(dz*.05));
+  generation++;safely(()=>anchor?.delete());anchor=null;const m=root.matrix.elements;m[12]+=delta.x;m[14]+=delta.z;lock.locked={x:m[12],y:m[13],z:m[14]};tell('位置已微調；可繼續調整大小、方向或拍照。');log('位置微調','固定本地座標，保留原地面高度');
+ }
+ for(const [id,dx,dz]of [['xr-left',-1,0],['xr-right',1,0],['xr-forward',0,1],['xr-back',0,-1]])document.getElementById(id)?.addEventListener('click',()=>move(dx,dz));
  function setEditing(enabled){const controls=document.getElementById('xr-edit');if(controls)controls.hidden=!enabled}
  size?.addEventListener('input',applySize);
  document.getElementById('xr-turn-left')?.addEventListener('click',()=>{if(content)content.rotation.y+=Math.PI/8});
