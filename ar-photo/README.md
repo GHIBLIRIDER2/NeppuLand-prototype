@@ -127,3 +127,14 @@ WebXR 改用本地 Three.js 與必要 hit-test、dom-overlay；未取得功能�
 
 
 iPhone 入口修正：基本裝置選擇改為不依賴 WebXR／Three.js 模組的普通腳本，辨識 userAgent 與 platform。Quick Look 使用單一圖片子元素的直接 rel=ar 連結，與 Apple 文件格式一致。iPhone 誤開 kiosk/?mode=auto 時回到手機 AR 首頁；明確 mode=webcam 時保留一般相機。手機一般相機僅請求指定 facingMode exact，失敗時報錯，或實際回報前鏡頭時停止串流，不再靜默退回理想值。主鏡頭廣角／超廣角的具體選擇仍由瀏覽器處理。
+
+
+## v3.4.3 啟動進度與減量
+Android 首頁啟動改用本地合併壓縮引擎 648,760 bytes，加上模型 383,600 bytes，共約 1.03 MB（未計 HTTP 壓縮）。同時下載並檢查裝置，移除原本多個串行模組請求；模型只下載一次再交給解析器。進度以收到的解壓後資料位元組計算，下載完成後顯示角色處理階段；同時顯示實際經過秒數。25 秒逾時提供重試與一般相機出口，取消逾時請求並阻止延遲綁定事件。已下載的引擎與模型可由 Service Worker 快取重用。未在公司手機量測啟動時間，不保證首次開啟秒數。
+
+
+### 自行換角色
+1. 將內嵌貼圖與動畫的 GLB 和對應 USDZ 複製到 assets。FBX 需先轉換，兩平台分別使用 GLB／USDZ。
+2. 修改 model-config.js 的 glb、usdz、animation、heightCm；glbBytes 改成實際位元組數，或設 null（顯示已下載 KB，避免錯誤百分比）。
+3. 若角色姿態或骨架不同，需重新實機確認腳底、朝向、動畫與比例。此設定套用 Android WebXR 與 iPhone 入口；桌機機台仍使用原機台模型設定。首頁縮圖另換 assets/robot-poster.png。
+4. 推送前更新 sw.js 的 CACHE 名稱，避免已訪問裝置繼續使用舊設定與同名模型快取。

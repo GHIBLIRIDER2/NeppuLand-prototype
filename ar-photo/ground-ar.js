@@ -2,21 +2,21 @@ import {readCamera,pixelsCanvas,photoOverlayPixels} from './xr-photo.js';
 import * as T from 'three';
 import {GLTFLoader} from './kiosk/vendor/GLTFLoader.js';
 import {GroundLock} from './ground-lock.js';
-export async function createGroundAR({button,check,say,onPhoto=()=>{}}){
+export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=null,signal=null,modelOptions={}}){
  const lock=new GroundLock(),overlay=document.getElementById('xr-overlay'),status=document.getElementById('xr-live-status'),place=document.getElementById('xr-place'),reset=document.getElementById('xr-reset'),exit=document.getElementById('xr-exit');
  let session,space,source,anchor,hit,frameNow,renderer,scene,camera,root,content,character,mixer,reticle,lastTime=0,placing=false,previousTracking,pendingPlace=false,generation=0,pendingPhoto=false,binding=null;
  const shutter=document.getElementById("xr-shutter");
  const log=(k,v)=>check(k,v),tell=t=>{status.textContent=t;say(t)};
- const gltf=await new GLTFLoader().loadAsync('./assets/robot-dance.glb');
- character=gltf.scene;mixer=new T.AnimationMixer(character);const clip=gltf.animations.find(x=>x.name==='Dance')||gltf.animations[0];if(clip)mixer.clipAction(clip).play();mixer.update(0);character.updateMatrixWorld(true);
+ const loader=new GLTFLoader();const gltf=modelData?await loader.parseAsync(modelData,new URL('.',new URL(modelOptions.glb||'assets/robot-dance.glb',location.href)).href):await loader.loadAsync('./assets/robot-dance.glb');signal?.throwIfAborted();
+ character=gltf.scene;mixer=new T.AnimationMixer(character);const clip=gltf.animations.find(x=>x.name===(modelOptions.animation??'Dance'))||gltf.animations[0];if(clip)mixer.clipAction(clip).play();mixer.update(0);character.updateMatrixWorld(true);
  // Precise deformed vertices, rather than bind-pose accessor bounds.
  const bounds=new T.Box3().setFromObject(character,true),height=bounds.max.y-bounds.min.y;
  if(!Number.isFinite(height)||height<=0)throw Error('無法計算角色尺寸');
- const factor=.55/height;character.scale.multiplyScalar(factor);character.position.add(new T.Vector3(-(bounds.min.x+bounds.max.x)/2,-bounds.min.y,-(bounds.min.z+bounds.max.z)/2).multiplyScalar(factor));
+ const baseHeightCm=Math.max(10,Math.min(300,Number(modelOptions.heightCm)||55));const factor=baseHeightCm/100/height;character.scale.multiplyScalar(factor);character.position.add(new T.Vector3(-(bounds.min.x+bounds.max.x)/2,-bounds.min.y,-(bounds.min.z+bounds.max.z)/2).multiplyScalar(factor));
  character.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false}});
- log('動畫模型',`已載入；精確頂點貼地，初始高度 0.55m；${clip?.name||'無動畫'}`);
+ log('動畫模型',`已載入；精確頂點貼地，自訂模型已就緒；${clip?.name||'無動畫'}`);
  async function start(){
-  button.disabled=true;const preview=document.getElementById("photo-preview");if(preview)preview.hidden=true;
+  button.disabled=true;tell('正在開啟相機，請允許權限…');const preview=document.getElementById("photo-preview");if(preview)preview.hidden=true;
   try{
    // A hit-test failure must fail explicitly, never show a floating fallback model.
    session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','dom-overlay'],optionalFeatures:['anchors','camera-access'],domOverlay:{root:overlay}});
@@ -64,8 +64,8 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{}}){
  }
  function resetModel(){setEditing(false);place.hidden=false;generation++;pendingPlace=false;anchor?.delete();anchor=null;lock.reset();root.visible=false;hit=null;place.disabled=true;log('地面放置','重新掃描，尚未放置');tell('重新尋找穩定水平面。')}
  function cleanup(){generation++;pendingPlace=false;pendingPhoto=false;binding=null;renderer?.setAnimationLoop(null);source?.cancel();anchor?.delete();anchor=null;source=null;session=null;frameNow=null;lock.reset();character?.removeFromParent();scene?.traverse(o=>{if(o===character||character?.getObjectById(o.id))return;o.geometry?.dispose();if(o.material?.isShadowMaterial||o===reticle)o.material.dispose();o.shadow?.dispose()});renderer?.dispose();renderer?.domElement.remove();renderer=null;overlay.hidden=true;place.hidden=false;setEditing(false);button.disabled=false;log('網頁 AR 狀態','已離開地面 AR')}
- const size=document.getElementById('xr-size'),sizeText=document.getElementById('xr-size-value');
- function applySize(){if(!content)return;const cm=Number(size?.value||55);content.scale.setScalar(cm/55);if(sizeText)sizeText.textContent=cm+' 公分'}
+ const size=document.getElementById('xr-size'),sizeText=document.getElementById('xr-size-value');if(size){size.min=String(Math.min(baseHeightCm,Number(modelOptions.minCm)||20));size.max=String(Math.max(baseHeightCm,Number(modelOptions.maxCm)||150));size.value=String(baseHeightCm)}
+ function applySize(){if(!content)return;const cm=Number(size?.value||55);content.scale.setScalar(cm/baseHeightCm);if(sizeText)sizeText.textContent=cm+' 公分'}
  function setEditing(enabled){const controls=document.getElementById('xr-edit');if(controls)controls.hidden=!enabled}
  size?.addEventListener('input',applySize);
  document.getElementById('xr-turn-left')?.addEventListener('click',()=>{if(content)content.rotation.y+=Math.PI/8});

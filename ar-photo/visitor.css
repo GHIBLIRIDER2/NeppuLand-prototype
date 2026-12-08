@@ -3,3 +3,5 @@
 .shutter:disabled{opacity:1;background:#d6dad6;color:#526154;border-color:#fff}.shutter{color:#142319;font-size:13px;font-weight:700;margin:12px auto 0;flex-shrink:0}.xr-bottom{padding-bottom:calc(16px + env(safe-area-inset-bottom));max-height:65dvh;overflow:auto}.xr-bottom p{font-size:14px;margin:6px 0 10px}.xr-bottom input{pointer-events:auto;width:100%;max-width:280px;accent-color:#d1fa9a;min-height:32px;touch-action:pan-x}#xr-edit{max-width:340px;margin:0 auto;background:#10231dbb;border-radius:18px;padding:8px 12px}#xr-edit label{font-size:13px;display:block}.turn-controls{display:flex;justify-content:center;gap:24px}.turn-controls button{padding:4px 18px;font-size:24px;background:#ffffff22;color:white}.xr-top button{font-size:14px}.xr-bottom #xr-fallback{font-size:13px;margin:8px 0}#xr-overlay:fullscreen,#xr-overlay:xr-overlay{background:transparent}
 
 #ios-start{padding:0;background:transparent}#ios-start img{border-radius:999px}
+
+#loading-ui{margin:12px auto;max-width:340px}#load-label{font-size:14px;margin:6px 0}#load-progress{width:100%;height:8px;accent-color:#d1fa9a}#load-elapsed{margin-top:5px}
