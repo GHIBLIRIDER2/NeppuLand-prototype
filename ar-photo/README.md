@@ -91,3 +91,10 @@ Service Worker 只負責 `ar-photo/` 範圍。首次快取介面與海報，另�
 ## v3.2.2：固定可見的手機 AR 入口
 新增 ar.html 與 ar-entry.js，Android／iPhone AR 按鈕不依賴裝置辨識或 3D 引擎載入。首頁與 kiosk 頁首都加上固定連結。部署後手機可直接開 https://ghiblirider2.github.io/NeppuLand-prototype/ar-photo/ar.html ，點 Android：開啟地面 AR。這個入口不啟動 Webcam，而是請求開啟系統 Scene Viewer；若沒有安裝或無法啟動，應顯示錯誤或返回提示，不能認定為已完成 AR。
 已在本機瀏覽器確認按鈕可見、Intent 模型與 fallback URL、以及非 HTTPS 來源阻擋提示。尚未以 S10e 驗證原生 AR 啟動與地面追蹤。
+
+
+## v3.2.3 手機 AR 檢查（2026-12-08）
+
+開啟 ar.html，確認入口版本 v3.2.3。新增直接呼叫 ARCore 系統服務的 Android 入口，以及不離開 Chrome 的 WebXR 地面 AR（需裝置支援並已備妥系統服務）。頁面會檢查 immersive-ar 支援、模型載入、啟動與追蹤事件，並可複製結果。未支援時會停用網頁 AR 按鈕；不會默默改成相機疊圖。原有相機與機台仍可從其他拍攝方式進入。
+
+瀏覽器測試已確認桌機不支援 immersive-ar 時顯示原因及停用按鈕，並顯示 v3.2.3。未在 Android/iPhone 實機驗證原生 AR 或 WebXR。此版仍未提供手機深度圖、人物遮擋或完整地形網格；WebXR 提供地面放置，合照使用手機截圖。

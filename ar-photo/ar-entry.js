@@ -1,8 +1,18 @@
 'use strict';
-const message=document.getElementById('ar-entry-status');
-const model=new URL('assets/robot-dance.glb',location.href);
-const fallback=new URL('ar.html?ar-launch=failed',location.href);
-const params=new URLSearchParams({file:model.href,mode:'ar_preferred',title:'動畫角色地面 AR',resizable:'true',enable_vertical_placement:'false'});
-document.getElementById('android-ground-ar').href=`intent://arvr.google.com/scene-viewer/1.0?${params}#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(fallback.href)};end;`;
-if(new URLSearchParams(location.search).get('ar-launch')==='failed')message.textContent='系統 AR 未能開啟。請用 Chrome，並確認 Google app 與 Google Play Services for AR 已安裝及更新。這個結果仍需進一步判斷，不能直接認定手機不支援。';
-for(const id of ['android-ground-ar','iphone-ground-ar'])document.getElementById(id).addEventListener('click',event=>{if(location.protocol!=='https:'){event.preventDefault();message.textContent='請在手機使用正式 HTTPS 網址；系統檢視器必須能下載到模型。';return}message.textContent='已請求開啟系統 AR。若沒有跳轉，請確認使用 Chrome／Safari，並記下是否出現安裝、權限或錯誤提示。'});
+const $=id=>document.getElementById(id),message=$('ar-entry-status'),viewer=$('webxr-model'),xrButton=$('webxr-start');
+const checks=new Map();let supported=false,ready=false,leftPage=false,timer;
+function check(k,v){checks.set(k,v);$('ar-checks').replaceChildren(...[...checks].flatMap(([k,v])=>{const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v;return[a,b]}));$('check-text').value=[...checks].map(([k,v])=>`${k}: ${v}`).join('\n')}
+function say(t){message.textContent=t}
+check('入口版本','v3.2.3');check('安全網址',isSecureContext?'是':'否');check('瀏覽器',navigator.userAgent);check('深度圖／人物遮擋','本版未啟用');
+const model=new URL('assets/robot-dance.glb',location.href),fallback=new URL('ar.html?ar-launch=failed',location.href);
+function intent(pkg,mode){const params=new URLSearchParams({file:model.href,mode,title:'動畫角色地面 AR',resizable:'true',enable_vertical_placement:'false'});return `intent://arvr.google.com/scene-viewer/1.0?${params}#Intent;scheme=https;package=${pkg};action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(fallback.href)};end;`}
+$('android-ground-ar').href=intent('com.google.android.googlequicksearchbox','ar_preferred');$('android-service-ar').href=intent('com.google.ar.core','ar_only');
+if(new URLSearchParams(location.search).get('ar-launch')==='failed'){check('系統 AR 入口','已返回失敗頁');say('系統 AR 未啟動，請查看下方檢查結果。')}
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){leftPage=true;clearTimeout(timer)}});
+for(const id of ['android-ground-ar','android-service-ar','iphone-ground-ar'])$(id).addEventListener('click',event=>{if(location.protocol!=='https:'){event.preventDefault();say('系統 AR 需要正式 HTTPS 模型網址。');return}leftPage=false;check('系統 AR 入口','已點擊，等待外部檢視器；不代表 AR 成功');say('正在請求系統 AR…');clearTimeout(timer);timer=setTimeout(()=>{if(!leftPage&&document.visibilityState==='visible'){check('系統 AR 入口','尚未觀察到離開網頁');say('尚未觀察到系統檢視器開啟。請試「直接使用 AR 系統服務」或下方網頁 AR，並複製檢查結果；不能直接認定手機不支援。')}},3000)});
+function update(){xrButton.disabled=!supported||!ready;xrButton.textContent=!supported?'目前無法使用網頁 AR':!ready?'載入角色中…':'開始網頁地面 AR（不跳出 Chrome）'}
+viewer.addEventListener('load',()=>{ready=true;check('動畫模型','已載入');check('角色動畫',viewer.availableAnimations.join(', ')||'無');update()});viewer.addEventListener('error',()=>{ready=false;check('動畫模型','載入失敗');update()});
+async function prepare(){check('瀏覽器 AR 介面',navigator.xr?'有提供':'未提供');if(!isSecureContext||!navigator.xr){check('網頁 AR 工作階段','無法請求');update();return}try{supported=await navigator.xr.isSessionSupported('immersive-ar');check('網頁 AR 工作階段',supported?'可請求，仍需權限與實機驗證':'目前不可用；可能是系統服務或環境限制')}catch(e){check('網頁 AR 工作階段',`檢查失敗：${e.name}`)}update();if(!supported)return;try{check('動畫模型','下載引擎與角色中…');await import('./vendor/model-viewer-4.4.0.min.js');await customElements.whenDefined('model-viewer');viewer.dismissPoster()}catch(e){check('動畫模型',`引擎載入失敗：${e.name}`)}}
+xrButton.addEventListener('click',()=>{if(!ready||!supported)return;if(!viewer.canActivateAR){check('網頁 AR 啟動','檢視器尚未提供 AR 入口');say('檢視器的 AR 入口尚未準備好，請稍候再按。');return}check('網頁 AR 啟動','已請求，等待權限／工作階段');say('等待 AR 權限，成功後請緩慢移動後鏡頭。');try{Promise.resolve(viewer.activateAR()).catch(e=>{check('網頁 AR 啟動',`失敗：${e.name} ${e.message}`);say('網頁 AR 啟動失敗，請複製檢查結果。')})}catch(e){check('網頁 AR 啟動',`失敗：${e.name}`)}});
+viewer.addEventListener('ar-status',event=>{const s=event.detail.status;check('網頁 AR 狀態',s);if(s==='session-started')say('已進入網頁 AR，請緩慢移動手機找地面。');else if(s==='object-placed')say('已收到角色放置事件，請移動手機確認位置；合照可用手機截圖。');else if(s==='failed')say('網頁 AR 未能開始，請複製檢查結果。');else if(s==='not-presenting')say('已離開網頁 AR。')});viewer.addEventListener('ar-tracking',event=>check('網頁 AR 追蹤',event.detail.status));
+$('copy-checks').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('check-text').value);$('copy-note').textContent='已複製，請貼到對話中。'}catch{$('check-text').hidden=false;$('check-text').select();$('copy-note').textContent='請長按下方文字並複製。'}});prepare();
