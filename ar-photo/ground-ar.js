@@ -1,3 +1,4 @@
+import {attachPinch} from './pinch.js';
 export {buildIOSStandee} from './ios-standee.js';
 import {safely,endSession} from './session-life.js';
 import {standeeMesh} from './standee-media.js';
@@ -93,6 +94,7 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
  }
  async function resetModel(){if(webcam){tell('一般相機沒有地面定位，可調整大小與方向。');return}if(!session||closing)return;setEditing(false);place.hidden=false;generation++;placing=false;pendingPlace=false;safely(()=>anchor?.delete());anchor=null;lock.reset();root.visible=false;reticle.visible=false;place.disabled=true;lastTime=0;previousTracking=undefined;tell('重新尋找地面…');try{await rebuildHitSource()}catch(e){log('重新掃描',e.message);await stop('地面偵測已中斷，請重新開始。')}}
  function cleanup(){
+  pinch?.reset();
   if(content)savedYaw=content.rotation.y;
   generation++;scanEpoch++;pendingPlace=false;pendingPhoto=false;binding=null;starting=false;
   safely(()=>renderer?.setAnimationLoop(null));safely(()=>source?.cancel());safely(()=>anchor?.delete());anchor=null;source=null;session=null;space=null;hit=null;frameNow=null;lastTime=0;placing=false;previousTracking=undefined;lock.reset();safely(()=>media?.pause());cameraStream?.getTracks().forEach(t=>safely(()=>t.stop()));cameraStream=null;video?.remove();video=null;character?.removeFromParent();standeeRoot.removeFromParent();
@@ -101,7 +103,7 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
  }
  function stop(message){if(closing)return closing;const owned=session,preserve=changingMaterial;epoch++;cleanup();if(preserve)showResume();say(message);button.disabled=true;closing=endSession(owned).then(ok=>{if(!ok){needsReload=true;say('相機未能正常釋放，請按重新開啟。');button.textContent='重新開啟'}else button.textContent='重新開始';button.disabled=false;closing=null});return closing}
  function showResume(){interrupted=true;overlay.hidden=false;overlay.classList.add('xr-interrupted');const resume=document.getElementById('xr-resume');if(resume){resume.hidden=false;resume.disabled=changingMaterial}place.hidden=true;setEditing(false);tell('手機系統暫停了 AR；素材已保留，點「繼續拍攝」重新找地面。')}
- function beginMaterialChange(){if(!(renderer||session)&&!interrupted)return;changingMaterial=true;const resume=document.getElementById('xr-resume');if(resume)resume.disabled=true;clearTimeout(pickerTimer);media?.pause();pickerTimer=setTimeout(()=>{if(changingMaterial){changingMaterial=false;stop('已暫停相機，請回到頁面繼續。').then(showResume)}},120000)}
+ function beginMaterialChange(){pinch?.reset();if(!(renderer||session)&&!interrupted)return;changingMaterial=true;const resume=document.getElementById('xr-resume');if(resume)resume.disabled=true;clearTimeout(pickerTimer);media?.pause();pickerTimer=setTimeout(()=>{if(changingMaterial){changingMaterial=false;stop('已暫停相機，請回到頁面繼續。').then(showResume)}},120000)}
  async function finishMaterialChange(){
   if(!changingMaterial&&!interrupted)return;
   if(document.visibilityState!=='visible')await new Promise(resolve=>{const visible=()=>{if(document.visibilityState==='visible'){document.removeEventListener('visibilitychange',visible);resolve()}};document.addEventListener('visibilitychange',visible)});
@@ -115,7 +117,7 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
  window.addEventListener('pagehide',()=>{if(session||renderer||starting)stop('回到頁面後請重新開始。')});
  window.addEventListener('pageshow',event=>{if(event.persisted&&!interrupted){stop('已返回合照頁，請重新開始掃描地面。')}});
  const size=document.getElementById('xr-size'),sizeText=document.getElementById('xr-size-value');if(size){size.min=String(Math.min(baseHeightCm,Number(modelOptions.minCm)||20));size.max=String(Math.max(baseHeightCm,Number(modelOptions.maxCm)||150));size.value=String(baseHeightCm)}
- function applySize(){if(!content)return;const cm=Number(size?.value||55);content.scale.setScalar(cm/baseHeightCm);if(sizeText)sizeText.textContent=cm+' 公分'}
+ function applySize(){const cm=Number(size?.value||baseHeightCm);if(sizeText)sizeText.textContent=Math.round(cm)+' 公分';if(!content)return;content.scale.setScalar(cm/baseHeightCm);if(sizeText)sizeText.textContent=cm+' 公分'}
  function move(dx,dz){
   if(!root||!lock.locked||!root.visible)return;
   const poseCamera=webcam?camera:renderer.xr.getCamera(),e=poseCamera.matrixWorld.elements,right=new T.Vector3(e[0],0,e[2]).normalize(),forward=new T.Vector3(-e[8],0,-e[10]).normalize(),delta=right.multiplyScalar(dx*.05).add(forward.multiplyScalar(dz*.05));
@@ -123,6 +125,8 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
  }
  for(const [id,dx,dz]of [['xr-left',-1,0],['xr-right',1,0],['xr-forward',0,1],['xr-back',0,-1]])document.getElementById(id)?.addEventListener('click',()=>move(dx,dz));
  function setEditing(enabled){const controls=document.getElementById('xr-edit');if(controls)controls.hidden=!enabled}
+ const gestureZone=document.getElementById('xr-gesture-zone');
+ const pinch=gestureZone?attachPinch(gestureZone,{enabled:()=>!!root?.visible&&!!lock.locked&&!changingMaterial&&!interrupted&&document.visibilityState==='visible',getSize:()=>Number(size?.value||baseHeightCm),setSize:value=>{if(!size)return;size.value=String(Math.max(Number(size.min),Math.min(Number(size.max),Math.round(value))));applySize()}}):null;
  size?.addEventListener('input',applySize);
  document.getElementById('xr-turn-left')?.addEventListener('click',()=>{if(content)content.rotation.y+=Math.PI/8});
  document.getElementById('xr-turn-right')?.addEventListener('click',()=>{if(content)content.rotation.y-=Math.PI/8});
