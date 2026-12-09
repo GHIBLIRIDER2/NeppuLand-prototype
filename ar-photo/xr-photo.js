@@ -26,3 +26,11 @@ export function photoOverlayPixels(pixels){
  }
  return pixels;
 }
+
+// Preserve the visible camera crop at camera resolution, bounded for mobile memory.
+export function photoSize(sourceWidth,sourceHeight,aspect=sourceWidth/sourceHeight){
+ let w=Math.min(sourceWidth,sourceHeight*aspect),h=w/aspect;
+ const scale=Math.min(1,2560/Math.max(w,h),Math.sqrt(4000000/(w*h)));
+ return {width:Math.max(1,Math.round(w*scale)),height:Math.max(1,Math.round(h*scale))};
+}
+export function photoTargetOptions(renderer){return {samples:Math.min(4,renderer.capabilities?.maxSamples??0)};}

@@ -17,3 +17,7 @@
 #xr-gesture-zone{position:absolute;inset:0;z-index:0;pointer-events:auto;touch-action:none;user-select:none}.xr-bottom{z-index:2}#photo-preview{z-index:5}.gesture-hint{font-size:11px;margin:3px 0 6px;color:#d9e7d9}.xr-interrupted #xr-gesture-zone{pointer-events:none}
 
 .capture-switch{margin-top:16px}.capture-switch button{font-size:13px}.xr-media-controls{flex-wrap:wrap}
+
+#photo-preview>div{flex-wrap:wrap;justify-content:center;gap:8px}#photo-preview>div button{font-size:14px;padding:12px 18px}#photo-preview small{font-size:12px;text-align:center;max-width:440px;margin:8px 0}#open-photo{margin-top:12px;font-size:13px}
+
+#photo-preview{overflow-y:auto;justify-content:flex-start;padding-bottom:max(24px,env(safe-area-inset-bottom))}#photo-image{max-height:62svh;flex-shrink:0}
