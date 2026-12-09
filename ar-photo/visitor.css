@@ -21,3 +21,5 @@
 #photo-preview>div{flex-wrap:wrap;justify-content:center;gap:8px}#photo-preview>div button{font-size:14px;padding:12px 18px}#photo-preview small{font-size:12px;text-align:center;max-width:440px;margin:8px 0}#open-photo{margin-top:12px;font-size:13px}
 
 #photo-preview{overflow-y:auto;justify-content:flex-start;padding-bottom:max(24px,env(safe-area-inset-bottom))}#photo-image{max-height:62svh;flex-shrink:0}
+
+.lighting-controls{pointer-events:auto;max-width:440px;margin:10px auto;padding:10px 16px;border-radius:20px;background:#10251cdd;text-align:left}.lighting-controls summary{cursor:pointer;text-align:center;padding:4px;font-weight:650}.lighting-controls label{display:block;font-size:13px;margin-top:8px}.lighting-controls input{display:block;width:100%;min-height:32px;accent-color:#d1fa9a;touch-action:pan-y}.lighting-controls button{font-size:12px;padding:8px 14px;margin:4px 0}.lighting-controls small{font-size:11px}

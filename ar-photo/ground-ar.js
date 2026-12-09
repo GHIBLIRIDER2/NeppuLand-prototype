@@ -1,3 +1,4 @@
+import {createPhotoLighting,DEFAULT_LIGHT} from './photo-lighting.js';
 import {attachPinch} from './pinch.js';
 export {buildIOSStandee} from './ios-standee.js';
 import {safely,endSession} from './session-life.js';
@@ -12,6 +13,7 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
  let session,space,source,anchor,hit,frameNow,renderer,scene,camera,root,content,character,mixer,reticle,lastTime=0,placing=false,previousTracking,pendingPlace=false,generation=0,pendingPhoto=false,binding=null;
  let changingMaterial=false,interrupted=false,pickerTimer=null,savedYaw=0;
  let opening=null;
+ const lighting=createPhotoLighting();
  let starting=false,closing=null,needsReload=false,epoch=0,scanEpoch=0;
  const shutter=document.getElementById("xr-shutter");
  const standeeRoot=new T.Group();let media=null,mode="3d",cameraStream=null,video=null;
@@ -40,7 +42,7 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
    if(webcam){cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:(['ios','android'].includes(window.__arDevice)||/Android|iPhone|iPad|iPod/.test(navigator.userAgent))?{exact:'environment'}:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});if(cameraStream.getVideoTracks()[0]?.getSettings?.().facingMode==='user'){cameraStream.getTracks().forEach(t=>t.stop());throw Error('未取得後鏡頭，請檢查相機權限後重試。')}video=document.createElement('video');video.autoplay=true;video.muted=true;video.playsInline=true;video.srcObject=cameraStream;video.className='standee-camera';document.body.append(video);await video.play()}if(ticket!==epoch){cleanup();return}overlay.hidden=false;
    renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.xr.enabled=!webcam;renderer.xr.setReferenceSpaceType('local');renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.domElement.className='xr-canvas';document.body.append(renderer.domElement);
    scene=new T.Scene();camera=new T.PerspectiveCamera();root=new T.Group();root.matrixAutoUpdate=false;root.visible=false;content=new T.Group();content.rotation.y=savedYaw;content.add(character,standeeRoot);root.add(content);scene.add(root);applySize();
-   scene.add(new T.HemisphereLight(0xffffff,0x777777,2));const sun=new T.DirectionalLight(0xffffff,2.5);sun.position.set(-1,3,1);sun.castShadow=true;sun.shadow.mapSize.set(512,512);sun.shadow.camera.left=-1.5;sun.shadow.camera.right=1.5;sun.shadow.camera.top=1.5;sun.shadow.camera.bottom=-1.5;sun.shadow.normalBias=.015;content.add(sun);content.add(sun.target);
+   scene.add(lighting.ambient);content.add(lighting.sun,lighting.sun.target);applyLighting();
    const ground=new T.Mesh(new T.PlaneGeometry(4,4),new T.ShadowMaterial({opacity:.5,depthWrite:false}));ground.rotation.x=-Math.PI/2;ground.position.y=-.003;ground.receiveShadow=true;content.add(ground);
    reticle=new T.Mesh(new T.RingGeometry(.12,.15,48).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xffcc66,side:T.DoubleSide}));reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
    const badge=document.getElementById('xr-mode-note');if(badge)badge.textContent=webcam?'一般相機 · 無地面定位':'地面 AR';
@@ -116,6 +118,14 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&!changingMaterial&&(session||renderer||starting))stop('相機已暫停，回到頁面後請按重新開始。')});
  window.addEventListener('pagehide',()=>{if(session||renderer||starting)stop('回到頁面後請重新開始。')});
  window.addEventListener('pageshow',event=>{if(event.persisted&&!interrupted){stop('已返回合照頁，請重新開始掃描地面。')}});
+ const lightPanel=document.getElementById('xr-lighting');
+ function applyLighting(){
+  const values={};for(const key of ['brightness','azimuth','elevation']){const input=document.getElementById('xr-light-'+key);if(input)values[key]=input.value}
+  const current=lighting.update(values);
+  for(const key of ['brightness','azimuth','elevation']){const output=document.getElementById('xr-light-'+key+'-value');if(output)output.textContent=current[key]+(key==='brightness'?'%':'°')}
+ }
+ for(const key of ['brightness','azimuth','elevation'])document.getElementById('xr-light-'+key)?.addEventListener('input',applyLighting);
+ document.getElementById('xr-light-reset')?.addEventListener('click',()=>{for(const key of Object.keys(DEFAULT_LIGHT)){const input=document.getElementById('xr-light-'+key);if(input)input.value=DEFAULT_LIGHT[key]}applyLighting()});
  const size=document.getElementById('xr-size'),sizeText=document.getElementById('xr-size-value');if(size){size.min=String(Math.min(baseHeightCm,Number(modelOptions.minCm)||20));size.max=String(Math.max(baseHeightCm,Number(modelOptions.maxCm)||150));size.value=String(baseHeightCm)}
  function applySize(){const cm=Number(size?.value||baseHeightCm);if(sizeText)sizeText.textContent=Math.round(cm)+' 公分';if(!content)return;content.scale.setScalar(cm/baseHeightCm);if(sizeText)sizeText.textContent=cm+' 公分'}
  function move(dx,dz){
@@ -132,7 +142,7 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
  document.getElementById('xr-turn-right')?.addEventListener('click',()=>{if(content)content.rotation.y-=Math.PI/8});
  shutter?.addEventListener('click',()=>{pendingPhoto=true});
  overlay.addEventListener('beforexrselect',e=>e.preventDefault());place.addEventListener('click',()=>{pendingPlace=true});reset.addEventListener('click',resetModel);exit.addEventListener('click',()=>stop('已結束拍照，可重新開始。'));button.addEventListener('click',start);
- function setMode(next){mode=next==='standee'?'standee':'3d';character.visible=mode==='3d';standeeRoot.visible=mode==='standee';if(mode==='standee'&&renderer)media?.play().catch(()=>{});else media?.pause()}
+ function setMode(next){mode=next==='standee'?'standee':'3d';if(lightPanel)lightPanel.hidden=mode!=='3d';character.visible=mode==='3d';standeeRoot.visible=mode==='standee';if(mode==='standee'&&renderer)media?.play().catch(()=>{});else media?.pause()}
  function setMedia(next){media?.dispose();media=next;for(const mesh of [...standeeRoot.children]){standeeRoot.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}standeeRoot.add(standeeMesh(media,baseHeightCm/100));setMode(mode)}
  document.getElementById('xr-play-media')?.addEventListener('click',()=>media?.play().catch(()=>tell('影片無法播放，請換一支影片。')));
  function captureWebcam(){
