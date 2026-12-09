@@ -15,3 +15,5 @@
 #xr-overlay.xr-interrupted{background:#101b19;pointer-events:auto}.xr-interrupted .xr-media-controls,.xr-interrupted #xr-shutter{display:none}#xr-resume{margin:10px auto;padding:15px 25px}
 
 #xr-gesture-zone{position:absolute;inset:0;z-index:0;pointer-events:auto;touch-action:none;user-select:none}.xr-bottom{z-index:2}#photo-preview{z-index:5}.gesture-hint{font-size:11px;margin:3px 0 6px;color:#d9e7d9}.xr-interrupted #xr-gesture-zone{pointer-events:none}
+
+.capture-switch{margin-top:16px}.capture-switch button{font-size:13px}.xr-media-controls{flex-wrap:wrap}

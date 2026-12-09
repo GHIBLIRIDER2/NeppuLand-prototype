@@ -14,7 +14,7 @@ function update(){xrButton.disabled=!supported||!ready;xrButton.textContent=!sup
 async function prepare(){
  check('瀏覽器 AR 介面',navigator.xr?'有提供':'未提供');
  if(!isSecureContext||!navigator.xr){check('網頁 AR 工作階段','無法請求');update();return}
- try{supported=await navigator.xr.isSessionSupported('immersive-ar');check('網頁 AR 工作階段',supported?'可請求；進入時還必須取得地面命中功能':'目前不可用');update();if(!supported)return;check('動畫模型','載入中…');const {createGroundAR}=await import('./ground-ar-3.6.3.min.js');await createGroundAR({button:xrButton,check,say});ready=true;update()}
+ try{supported=await navigator.xr.isSessionSupported('immersive-ar');check('網頁 AR 工作階段',supported?'可請求；進入時還必須取得地面命中功能':'目前不可用');update();if(!supported)return;check('動畫模型','載入中…');const {createGroundAR}=await import('./ground-ar-3.7.0.min.js');await createGroundAR({button:xrButton,check,say});ready=true;update()}
  catch(e){ready=false;check('載入失敗',e.name+': '+e.message);say('AR 引擎或模型載入失敗，請複製檢查結果。');update()}
 }
 $('copy-checks').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('check-text').value);$('copy-note').textContent='已複製，請貼到對話中。'}catch{$('check-text').hidden=false;$('check-text').select();$('copy-note').textContent='請長按下方文字並複製。'}});prepare();

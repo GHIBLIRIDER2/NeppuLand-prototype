@@ -139,5 +139,5 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
   if(!video||video.readyState<2)throw Error('相機尚未準備好');const ratio=Math.min(1,1600/Math.max(innerWidth,innerHeight)),w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio),canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d'),vw=video.videoWidth,vh=video.videoHeight,scale=Math.max(w/vw,h/vh),sw=w/scale,sh=h/scale;ctx.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,w,h);
   const target=new T.WebGLRenderTarget(w,h),pixels=new Uint8Array(w*h*4);try{renderer.setRenderTarget(target);renderer.setClearColor(0,0);renderer.clear();renderer.render(scene,camera);renderer.readRenderTargetPixels(target,0,0,w,h,pixels)}finally{renderer.setRenderTarget(null);target.dispose()}ctx.drawImage(pixelsCanvas(photoOverlayPixels(pixels),w,h),0,0);canvas.toBlob(blob=>{if(blob)onPhoto(blob)},'image/jpeg',.94);
  }
- return {start,setMode,setMedia,stop,beginMaterialChange,finishMaterialChange,isChangingMaterial:()=>changingMaterial};
+ return {start,setMode,setMedia,stop,setCaptureMode:async value=>{const next=!!value;if(next===webcam)return;if(session||renderer||starting)await stop('拍攝方式已切換，請按開始拍照。');webcam=next;lock.reset();if(shutter)shutter.disabled=true;},beginMaterialChange,finishMaterialChange,isChangingMaterial:()=>changingMaterial};
 }
