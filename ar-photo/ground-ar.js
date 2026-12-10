@@ -1,3 +1,4 @@
+import {configureModelTextures} from './model-textures.js';
 import {requestCameraFocus,attachFocusTap} from './camera-focus.js';
 import {BrowserWorldSession,loadWorldSDK} from './browser-world.js';
 import {createPhotoLighting,DEFAULT_LIGHT} from './photo-lighting.js';
@@ -21,7 +22,7 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
  const shutter=document.getElementById("xr-shutter");
  const standeeRoot=new T.Group();let media=null,mode="3d",cameraStream=null,video=null;
  const log=(k,v)=>check(k,v),tell=t=>{status.textContent=t;say(t)};
- const loader=new GLTFLoader();const gltf=modelData?await loader.parseAsync(modelData,new URL('.',new URL(modelOptions.glb||'assets/robot-dance.glb',location.href)).href):await loader.loadAsync('./assets/robot-dance.glb');signal?.throwIfAborted();
+ const loader=configureModelTextures(new GLTFLoader(),{androidNative:!webcam&&!crossPlatform&&/Android/i.test(navigator.userAgent),report:info=>{check('modelTextures',info);Object.assign(trackingInfo,{modelTextures:info})}});const gltf=modelData?await loader.parseAsync(modelData,new URL('.',new URL(modelOptions.glb||'assets/robot-dance.glb',location.href)).href):await loader.loadAsync('./assets/robot-dance.glb');signal?.throwIfAborted();
  character=gltf.scene;mixer=new T.AnimationMixer(character);const clip=gltf.animations.find(x=>x.name===(modelOptions.animation??'Dance'))||gltf.animations[0];if(clip)mixer.clipAction(clip).play();mixer.update(0);character.updateMatrixWorld(true);
  // Precise deformed vertices, rather than bind-pose accessor bounds.
  const bounds=new T.Box3().setFromObject(character,true),height=bounds.max.y-bounds.min.y;
