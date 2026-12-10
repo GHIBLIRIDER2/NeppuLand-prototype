@@ -13,7 +13,7 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
  const lock=new GroundLock(),overlay=document.getElementById('xr-overlay'),status=document.getElementById('xr-live-status'),place=document.getElementById('xr-place'),reset=document.getElementById('xr-reset'),exit=document.getElementById('xr-exit');
  let session,space,source,anchor,hit,frameNow,renderer,scene,camera,root,content,character,mixer,reticle,lastTime=0,placing=false,previousTracking,pendingPlace=false,generation=0,pendingPhoto=false,binding=null;
  let changingMaterial=false,interrupted=false,pickerTimer=null,savedYaw=0;
- let opening=null,world=null,motionRequest=null;
+ let opening=null,world=null,motionRequest=null,watchdog=null,lastWorldFrame=0,backupReported=false;
  const lighting=createPhotoLighting();
  let starting=false,closing=null,needsReload=false,epoch=0,scanEpoch=0;
  const shutter=document.getElementById("xr-shutter");
@@ -48,7 +48,7 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
    await renderer.xr.setSession(session);if(ticket!==epoch)return;try{binding=new XRWebGLBinding(session,renderer.getContext())}catch{binding=null}if(shutter){shutter.disabled=true;shutter.hidden=false;}setEditing(false);space=renderer.xr.getReferenceSpace();await rebuildHitSource(ticket);if(ticket!==epoch)return;
    if(!source)throw Error('系統未提供地面命中來源');lock.reset();anchor=null;hit=null;lastTime=0;placing=false;previousTracking=undefined;place.disabled=true;reset.disabled=false;syncPlacementUI(false);log('地面偵測','hit-test 必要功能已取得，等待穩定水平面');log('錨點','尚未放置');tell('緩慢移動手機，尋找地面。');
    renderer.setAnimationLoop(render);if(mode==='standee')media?.play().catch(()=>tell('請點選「播放立牌」開始影片。'));
-  }catch(e){log('網頁 AR 啟動',`${e.name}: ${e.message}`);say(document.visibilityState!=='visible'?'請回到此頁面，再按「開始拍照」。':e.name==='NotAllowedError'?'未取得相機或 AR 權限，請允許後重試。':'相機 AR 未能啟動，請回到本頁重新按「開始拍照」。');await stop('相機未能啟動，請重新開始。')}finally{if(ticket===epoch)starting=false}
+  }catch(e){if(crossPlatform&&!webcam)log('backupRecommended',e.message);log('網頁 AR 啟動',`${e.name}: ${e.message}`);say(document.visibilityState!=='visible'?'請回到此頁面，再按「開始拍照」。':e.name==='NotAllowedError'?'未取得相機或 AR 權限，請允許後重試。':'相機 AR 未能啟動，請回到本頁重新按「開始拍照」。');await stop('相機未能啟動，請重新開始。')}finally{if(ticket===epoch)starting=false}
  }
  function setupScene(){
    scene=new T.Scene();camera=world?.camera||new T.PerspectiveCamera();root=new T.Group();root.matrixAutoUpdate=false;root.visible=false;content=new T.Group();content.rotation.y=savedYaw;content.add(character,standeeRoot);root.add(content);scene.add(root);applySize();
@@ -62,8 +62,8 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
   const canvas=document.createElement('canvas');canvas.className='xr-canvas';canvas.width=Math.round(innerWidth*Math.min(devicePixelRatio,2));canvas.height=Math.round(innerHeight*Math.min(devicePixelRatio,2));document.body.append(canvas);
   let resolveReady,rejectReady;const ready=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject});
   const owned=new BrowserWorldSession({XR8,canvas,onReady:async driver=>{try{
-   if(ticket!==epoch){await driver.end();return}renderer=driver.renderer;setupScene();overlay.hidden=false;space={};binding={browserWorld:true};source=await driver.requestHitTestSource();setEditing(false);syncPlacementUI(false);if(shutter)shutter.disabled=true;tell('對準有紋理的地板，緩慢左右移動手機。');resolveReady();
-  }catch(e){rejectReady(e)}},onFrame:(time,frame)=>{if(world===owned&&renderer&&ticket===epoch)render(time,frame)},onError:error=>{rejectReady(error);if(world===owned)stop(error.message)}});
+   if(ticket!==epoch){await driver.end();return}renderer=driver.renderer;lastWorldFrame=performance.now();backupReported=false;clearInterval(watchdog);watchdog=setInterval(()=>{if(document.visibilityState==='visible'&&!changingMaterial&&!backupReported&&performance.now()-lastWorldFrame>15000){backupReported=true;log('backupRecommended','網頁 AR 暫時沒有追蹤畫面，可改用系統 AR 或一般相機。');tell('追蹤沒有回應，請按「系統 AR 備援」或一般相機。')}},1000);setupScene();overlay.hidden=false;space={};binding={browserWorld:true};source=await driver.requestHitTestSource();setEditing(false);syncPlacementUI(false);if(shutter)shutter.disabled=true;tell('對準有紋理的地板，緩慢左右移動手機。');resolveReady();
+  }catch(e){rejectReady(e)}},onFrame:(time,frame)=>{lastWorldFrame=performance.now();if(world===owned&&renderer&&ticket===epoch)render(time,frame)},onError:error=>{log('backupRecommended',error.message);rejectReady(error);if(world===owned)stop(error.message)}});
   world=owned;session=owned;owned.addEventListener('end',()=>{if(session===owned){epoch++;const preserve=changingMaterial;cleanup();if(preserve)showResume()}},{once:true});
   try{await owned.start();let timer;try{await Promise.race([ready,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('相機啟動未完成，請重新開始。')),30000)})])}finally{clearTimeout(timer)}}catch(e){await owned.end();canvas.remove();throw e}
  }
@@ -112,6 +112,7 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
  }
  async function resetModel(){if(webcam){tell('一般相機沒有地面定位，可調整大小與方向。');return}if(!session||closing)return;setEditing(false);place.hidden=false;generation++;placing=false;pendingPlace=false;safely(()=>anchor?.delete());anchor=null;lock.reset();root.visible=false;reticle.visible=false;place.disabled=true;lastTime=0;previousTracking=undefined;tell('重新尋找地面…');try{await rebuildHitSource()}catch(e){log('重新掃描',e.message);await stop('地面偵測已中斷，請重新開始。')}}
  function cleanup(){
+  clearInterval(watchdog);watchdog=null;
   pinch?.reset();
   if(content)savedYaw=content.rotation.y;
   generation++;scanEpoch++;pendingPlace=false;pendingPhoto=false;binding=null;starting=false;world=null;

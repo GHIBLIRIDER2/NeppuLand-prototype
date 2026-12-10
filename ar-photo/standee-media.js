@@ -1,3 +1,4 @@
+import {mediaFormat} from './media-format.js';
 import {waitForForeground} from './visibility.js';
 import * as T from 'three';
 import {parseGIF,decompressFrame} from 'gifuct-js';
@@ -12,10 +13,10 @@ export async function loadStandee(input,{signal,onProgress=()=>{},onPlaybackRequ
  const bytes=new Uint8Array(loaded);let pos=0;for(const c of chunks){bytes.set(c,pos);pos+=c.length}buffer=bytes.buffer;
  }
  const ext=name.toLowerCase().split('.').pop();onProgress({phase:'正在處理素材',indeterminate:true});signal?.throwIfAborted();
- if(ext==='gif'||mime.includes('gif'))return gifMedia(buffer,{signal,onProgress});
- const video=['mp4','mov','webm','m4v'].includes(ext)||mime.startsWith('video/');const image=['png','jpg','jpeg','webp'].includes(ext)||mime.startsWith('image/');
- if(!video&&!image)throw Error('請選擇 PNG、JPG、GIF、MP4 或 MOV 素材。');
- const type=video?(mime.startsWith('video/')?mime:ext==='mov'?'video/quicktime':'video/mp4'):(mime.startsWith('image/')?mime:ext==='png'?'image/png':'image/jpeg');const url=URL.createObjectURL(sourceBlob||new Blob([buffer],{type}));let element;
+ const format=mediaFormat(name,mime);if(format.gif)return gifMedia(buffer,{signal,onProgress});
+ const video=format.video,image=format.image;
+ if(!video&&!image)throw Error('請選擇 PNG、JPG、WebP、AVIF、GIF、MP4、MOV 或 WebM 素材。');
+ const type=format.type;const blob=sourceBlob?(sourceBlob.type===type?sourceBlob:new Blob([sourceBlob],{type})):new Blob([buffer],{type});const url=URL.createObjectURL(blob);let element;
  try{
   element=document.createElement(video?'video':'img');if(video){element.muted=true;element.loop=true;element.playsInline=true;element.preload='auto';element.setAttribute('playsinline','')}
   await waitForForeground(signal);onProgress({phase:video?'正在讀取影片首幀…':'正在解碼圖片…',indeterminate:true});
@@ -27,7 +28,7 @@ export async function loadStandee(input,{signal,onProgress=()=>{},onPlaybackRequ
    function resume(){if(video&&document.visibilityState==='visible')play()}
    function play(){if(settled)return;element.play().catch(error=>{if(error.name==='NotSupportedError')finish(Error('此裝置無法解碼這支影片。請使用 H.264 MP4；改副檔名不會轉換編碼。'));else if(error.name==='NotAllowedError'){onProgress({phase:'請點「播放影片」以允許讀取首幀。',indeterminate:true});onPlaybackRequired(play)}})}
    if(video){element.style.cssText='position:fixed;width:2px;height:2px;opacity:0.01;pointer-events:none;left:0;top:0;z-index:1';element.setAttribute('aria-hidden','true');document.body.append(element);element.onloadeddata=element.oncanplay=()=>{if(element.readyState>=2&&element.videoWidth)finish()};document.addEventListener('visibilitychange',resume)}else element.onload=()=>finish();
-   element.onerror=()=>finish(Error(video?'此裝置無法解碼這支影片（'+(element.error?.code||'未知')+'）。請改用 H.264 MP4。':'圖片無法讀取。'));signal?.addEventListener('abort',abort,{once:true});
+   element.onerror=()=>finish(Error(video?'此裝置無法解碼這支影片（'+(element.error?.code||'未知')+'）。請改用 H.264 MP4。':'此瀏覽器無法解碼圖片，請改用 PNG 或 JPG；修改副檔名不會轉換格式。'));signal?.addEventListener('abort',abort,{once:true});
    element.src=url;if(video){element.load();play()}
   });signal?.throwIfAborted();
   const width=video?element.videoWidth:element.naturalWidth,height=video?element.videoHeight:element.naturalHeight;if(!width||!height)throw Error('素材沒有有效尺寸');const texture=video?new T.VideoTexture(element):new T.Texture(element);texture.colorSpace=T.SRGBColorSpace;texture.needsUpdate=true;

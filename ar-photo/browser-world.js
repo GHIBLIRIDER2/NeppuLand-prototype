@@ -6,7 +6,7 @@ export function loadWorldSDK(){
  sdkTask=new Promise((resolve,reject)=>{
   if(window.XR8?.XrController){resolve(window.XR8);return}
   let timer;const done=()=>{clearTimeout(timer);window.removeEventListener('xrloaded',done);window.XR8?resolve(window.XR8):reject(Error('AR 引擎未就緒'))};
-  window.addEventListener('xrloaded',done,{once:true});const script=document.createElement('script');script.src=new URL('./vendor/xr8/xr.js',location.href).href;script.async=true;script.dataset.preloadChunks='slam';script.onerror=()=>{clearTimeout(timer);window.removeEventListener('xrloaded',done);script.remove();reject(Error('AR 引擎載入失敗，請檢查網路後重試。'))};timer=setTimeout(()=>{script.onerror()},90000);document.head.append(script);
+  window.addEventListener('xrloaded',done,{once:true});const script=document.createElement('script');script.src=new URL('./vendor/xr8/xr.js',location.href).href;script.async=true;script.dataset.preloadChunks='slam';script.onerror=()=>{clearTimeout(timer);window.removeEventListener('xrloaded',done);script.remove();reject(Error('AR 引擎載入失敗，請檢查網路後重試。'))};timer=setTimeout(()=>{script.onerror()},15000);document.head.append(script);
  }).catch(e=>{sdkTask=null;throw e});return sdkTask;
 }
 export class BrowserWorldSession extends EventTarget{
