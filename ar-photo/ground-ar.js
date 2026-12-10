@@ -12,7 +12,7 @@ import * as T from 'three';
 import {GLTFLoader} from './kiosk/vendor/GLTFLoader.js';
 import {GroundLock} from './ground-lock.js';
 export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=null,signal=null,modelOptions={},webcam=false,crossPlatform=false}){
- const trackingInfo={};let lastInfo=0;function paintInfo(){const el=document.getElementById('xr-tracking-info');if(el)el.textContent=JSON.stringify(trackingInfo,null,2)}
+ const trackingInfo={engineVersion:'4.1.7',captureMode:crossPlatform?'web-world':webcam?'camera':'native-webxr',model:modelOptions.glb||'robot-dance.glb'};let lastInfo=0;function paintInfo(){const el=document.getElementById('xr-tracking-info');if(el)el.textContent=JSON.stringify(trackingInfo,null,2)}
  const lock=new GroundLock(),overlay=document.getElementById('xr-overlay'),status=document.getElementById('xr-live-status'),place=document.getElementById('xr-place'),reset=document.getElementById('xr-reset'),exit=document.getElementById('xr-exit');
  let session,space,source,anchor,hit,frameNow,renderer,scene,camera,root,content,character,mixer,reticle,lastTime=0,placing=false,previousTracking,pendingPlace=false,generation=0,pendingPhoto=false,binding=null;
  let changingMaterial=false,interrupted=false,pickerTimer=null,savedYaw=0;
@@ -22,7 +22,7 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
  const shutter=document.getElementById("xr-shutter");
  const standeeRoot=new T.Group();let media=null,mode="3d",cameraStream=null,video=null;
  const log=(k,v)=>check(k,v),tell=t=>{status.textContent=t;say(t)};
- const loader=configureModelTextures(new GLTFLoader(),{androidNative:!webcam&&!crossPlatform&&/Android/i.test(navigator.userAgent),report:info=>{check('modelTextures',info);Object.assign(trackingInfo,{modelTextures:info})}});const gltf=modelData?await loader.parseAsync(modelData,new URL('.',new URL(modelOptions.glb||'assets/robot-dance.glb',location.href)).href):await loader.loadAsync('./assets/robot-dance.glb');signal?.throwIfAborted();
+ const loader=configureModelTextures(new GLTFLoader(),{android:/Android/i.test(navigator.userAgent),report:info=>{check('modelTextures',info);Object.assign(trackingInfo,{modelTextures:info})}});const gltf=modelData?await loader.parseAsync(modelData,new URL('.',new URL(modelOptions.glb||'assets/robot-dance.glb',location.href)).href):await loader.loadAsync('./assets/robot-dance.glb');signal?.throwIfAborted();
  character=gltf.scene;mixer=new T.AnimationMixer(character);const clip=gltf.animations.find(x=>x.name===(modelOptions.animation??'Dance'))||gltf.animations[0];if(clip)mixer.clipAction(clip).play();mixer.update(0);character.updateMatrixWorld(true);
  // Precise deformed vertices, rather than bind-pose accessor bounds.
  const bounds=new T.Box3().setFromObject(character,true),height=bounds.max.y-bounds.min.y;
@@ -78,16 +78,16 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
  function render(time,frame){
   if(!frame||!space||!source||closing)return;frameNow=frame;const pose=frame.getViewerPose(space),tracking=!!pose&&!pose.emulatedPosition;
   if(tracking!==previousTracking){log('空間追蹤',tracking?'位置追蹤中':'位置追蹤不足，暫停顯示');previousTracking=tracking;if(tracking&&lock.locked)status.textContent='站到角色旁邊，按下白色快門。'}
-  if(!tracking){syncPlacementUI(false);root.visible=false;reticle.visible=false;place.disabled=true;lock.observe(null);status.textContent='請對準有紋理的桌面或地板，左右平移手機約 20 公分，避免只原地轉動。';if(shutter)shutter.disabled=true;renderer.render(scene,camera);return}
+  if(!tracking){Object.assign(trackingInfo,{scanStage:world?.scan?.stage||'tracking',scanMessage:world?.scanMessage?.()||'',placementReady:false});if(performance.now()-lastInfo>700){lastInfo=performance.now();paintInfo()}syncPlacementUI(false);root.visible=false;reticle.visible=false;place.disabled=true;lock.observe(null);status.textContent=world?.scanMessage()||'請對準有紋理的桌面或地板，左右平移手機約 20 公分，避免只原地轉動。';if(shutter)shutter.disabled=true;renderer.render(scene,camera);return}
   if(lock.locked){
    root.visible=true;
    if(anchor){const ap=frame.getPose(anchor.anchorSpace,space);root.visible=!!ap;if(ap)root.matrix.fromArray(ap.transform.matrix)}
   }else{
    hit=null;let p=null;
    for(const result of frame.getHitTestResults(source)){const hp=result.getPose(space);if(!hp)continue;const m=hp.transform.matrix;const distance=Math.hypot(m[12]-pose.transform.position.x,m[13]-pose.transform.position.y,m[14]-pose.transform.position.z);if(m[5]>.94&&distance>.25&&distance<5){hit=result;p={x:m[12],y:m[13],z:m[14],up:m[5]};reticle.matrix.fromArray(m);break}}
-   lock.observe(p);reticle.visible=!!p;reticle.material.color.set(lock.candidate?0x99ff88:0xffcc66);status.textContent=lock.candidate?'按「放在這裡」放置角色。':p?'找到水平面，請保持穩定…':'對準有紋理的桌面或地板，左右平移約 20 公分，再停穩。';
+   lock.observe(p);reticle.visible=!!p;reticle.material.color.set(lock.candidate?0x99ff88:0xffcc66);status.textContent=lock.candidate?'按「放在這裡」放置角色。':p?'找到水平面，請保持穩定…':(world?.scanMessage()||'對準有紋理的桌面或地板，左右平移約 20 公分，再停穩。');
   }
-  syncPlacementUI(true);
+  Object.assign(trackingInfo,{placementSamples:lock.samples.length,placementReady:!!lock.candidate,scanStage:world?.scan?.stage||'native-hit-test',scanMessage:world?.scanMessage?.()||'',candidateVisible:!!reticle?.visible});if(performance.now()-lastInfo>700){lastInfo=performance.now();paintInfo()}syncPlacementUI(true);
   if(shutter){const canShoot=!!binding&&!!pose.views[0]?.camera&&!!lock.locked&&root.visible;shutter.disabled=!canShoot;shutter.title=canShoot?'拍照':!lock.locked?'請先放置角色':'此裝置未提供合照影像';const alt=document.getElementById("xr-fallback");if(alt)alt.hidden=!lock.locked||canShoot;if(lock.locked&&!canShoot)status.textContent="此手機目前無法取得合照影像，可改用一般相機合照。";}
   if(pendingPlace){pendingPlace=false;placeModel().catch(e=>log('放置錯誤',e.message))}
   const dt=lastTime?Math.min((time-lastTime)/1000,.05):0;lastTime=time;mixer.update(dt);if(mode==='standee')media?.update(dt);renderer.render(scene,camera);
@@ -158,7 +158,7 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
  function setEditing(enabled){const controls=document.getElementById('xr-edit');if(controls)controls.hidden=!enabled}
  document.getElementById('xr-copy-checks')?.addEventListener('click',async()=>{const output=document.getElementById('xr-focus-status');try{await navigator.clipboard.writeText(JSON.stringify(trackingInfo,null,2));if(output)output.textContent='已複製 AR 檢查資訊。'}catch{if(output)output.textContent='請長按檢查資訊，手動選取複製。'}});
  const gestureZone=document.getElementById('xr-gesture-zone');
- async function focusAt(x,y){const rect=gestureZone.getBoundingClientRect(),result=await requestCameraFocus(world?.focusTrack||cameraStream?.getVideoTracks()[0],{x:(x-rect.left)/rect.width,y:(y-rect.top)/rect.height,point:true});trackingInfo.focus=result.message;paintInfo();const feedback=document.getElementById('xr-focus-status');if(feedback)feedback.textContent=result.message}
+ async function focusAt(x,y){const rect=gestureZone.getBoundingClientRect(),result=await requestCameraFocus(world?.focusTrack||cameraStream?.getVideoTracks()[0],{x:(x-rect.left)/rect.width,y:(y-rect.top)/rect.height,point:true});trackingInfo.focus=result.message;trackingInfo.focusControl={kind:result.kind,requestedMode:result.requestedMode,reportedMode:result.reportedMode};paintInfo();const feedback=document.getElementById('xr-focus-status');if(feedback)feedback.textContent=result.message}
  const focusTap=attachFocusTap(gestureZone,focusAt);
  const pinch=gestureZone?attachPinch(gestureZone,{enabled:()=>!!root?.visible&&!!lock.locked&&!changingMaterial&&!interrupted&&document.visibilityState==='visible',getSize:()=>Number(size?.value||baseHeightCm),setSize:value=>{if(!size)return;size.value=String(Math.max(Number(size.min),Math.min(Number(size.max),Math.round(value))));applySize()}}):null;
  size?.addEventListener('input',applySize);

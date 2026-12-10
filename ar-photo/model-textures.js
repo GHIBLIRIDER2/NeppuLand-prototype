@@ -1,13 +1,18 @@
 import {TextureLoader} from 'three';
-// Keep original PNG pixels; avoid the ImageBitmap path on Android native WebXR.
-export function configureModelTextures(loader,{androidNative=false,report=()=>{}}={}){
- loader.register(parser=>({name:'ARPhotoTextureCompatibility',
-  loadTexture(index){
-   const def=parser.json.textures?.[index],source=def?.source,image=parser.json.images?.[source];
-   if(!androidNative||image?.mimeType!=='image/png')return null;
-   const html=new TextureLoader(parser.options.manager);html.setCrossOrigin(parser.options.crossOrigin||'anonymous');
-   return parser.loadTextureImage(index,source,html);
-  },
+// Android uses HTML image decoding for PNG and WebP in both WebXR and web-world.
+// Serialize decodes to limit peak temporary allocation; pixels remain unchanged.
+export function configureModelTextures(loader,{androidNative=false,android=androidNative,report=()=>{}}={}){
+ loader.register(parser=>{
+ const failures=[];
+ if(android){
+  const html=new TextureLoader(parser.options.manager);html.setCrossOrigin(parser.options.crossOrigin||'anonymous');
+  let queue=Promise.resolve();
+  parser.textureLoader={load(url,onLoad,onProgress,onError){
+   const run=()=>new Promise(resolve=>{try{html.load(url,texture=>{try{onLoad(texture)}finally{resolve()}},onProgress,error=>{failures.push(error?.message||'圖片解碼失敗');try{onError?.(error)}finally{resolve()}})}catch(error){failures.push(error.message);try{onError?.(error)}finally{resolve()}}});
+   queue=queue.then(run,run);
+  }};
+ }
+ return {name:'ARPhotoTextureCompatibility',
   afterRoot(gltf){
    const seen=new Set();let expected=0,loaded=0;
    gltf.scene.traverse(object=>{if(!object.isMesh)return;for(const material of Array.isArray(object.material)?object.material:[object.material]){
@@ -18,8 +23,8 @@ export function configureModelTextures(loader,{androidNative=false,report=()=>{}
      if(!texture)continue;expected++;const image=material[key]?.image;if(image&&(image.width||image.naturalWidth)>0&&(image.height||image.naturalHeight)>0)loaded++;
     }
    }});
-   report({decoder:androidNative?'Android PNG HTMLImage':'default',expected,loaded});
-   if(loaded<expected)throw Error('模型貼圖未完整載入（'+loaded+'/'+expected+'）。請重新準備，或選擇壓縮模型。');
+   report({decoder:android?'Android serial HTMLImage PNG/WebP':'default',expected,loaded,decodeFailures:failures.length,firstFailure:failures[0]||null});
+   if(loaded<expected)throw Error('模型貼圖未完整載入（'+loaded+'/'+expected+'；'+(android?'Android 圖片解碼':'預設圖片解碼')+'）。請關閉其他 AR 分頁後重新準備。');
   }
- }));return loader;
+ }});return loader;
 }
