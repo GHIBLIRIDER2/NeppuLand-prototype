@@ -46,3 +46,11 @@ python "E:\260902 NeppuLand\GitHub\NeppuLand-prototype\ar-photo\tools\load-test.
 ## 正式展出託管
 GitHub Pages 官方列出每月 100 GB 軟流量限制，且可能限速。現在每位首次約 78 MB，約 1,280 次冷載入就接近 100 GB，其他檔案及流量另計；適合先驗證，不代表已確認適合長期展出。正式活動需依實際人流與託管條件重新規劃。
 來源：https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits
+
+
+## v4.1.0 更新：模型比較
+以上 78.14 MB 與 30/50 人 JSON 是原始模型的歷史結果，未被替換。壓縮 GLB 為 32.46 MB，新版首載主要檔案合計約 40.40 MB，50 人約 2.02 GB；有效共享 100 Mbps 的純下載理論下限約 162 秒，仍未計 Wi-Fi 與解碼。不要把壓縮模型說成已達到 5 MB 首載目標。
+
+`tools/load-test.py` 現預設測壓縮模型，新增 `--model original` 可測原始模型。兩種模式仍只啟動本機臨時 HTTP 服務，不會對 GitHub Pages 送負載。新舊模型畫質比較在首頁選模型；冷載入比較前請清網站資料，快取命中與作業系統檔案快取可能影響結果。
+
+壓縮模型本機重跑結果：30/30、50/50 完整下載且無錯誤；詳細數值見 `load-results-compact-2026-12-10.json`。作業系統快取與同機其他工作影響耗時，不以兩輪的秒數差異推論實際展場加速倍率。主要可比較的是首載位元組減少約 48%。

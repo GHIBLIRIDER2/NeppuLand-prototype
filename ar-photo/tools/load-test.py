@@ -1,13 +1,13 @@
 import concurrent.futures,http.server,threading,time,urllib.request,json,statistics,pathlib
 import argparse
-args=argparse.ArgumentParser();args.add_argument('--root',default=str(pathlib.Path(__file__).resolve().parents[1]));args.add_argument('--output',default='load-results.json');opts=args.parse_args();ROOT=pathlib.Path(opts.root).resolve()
-FILES=['ground-ar-4.0.0.min.js','assets/Gminus1.glb','vendor/xr8/xr.js','vendor/xr8/xr-slam.js','assets/Gminus1-poster.png']
+args=argparse.ArgumentParser();args.add_argument('--root',default=str(pathlib.Path(__file__).resolve().parents[1]));args.add_argument('--output',default='load-results.json');args.add_argument('--model',choices=['original','compact'],default='compact');opts=args.parse_args();ROOT=pathlib.Path(opts.root).resolve()
+FILES=['ground-ar-4.0.0.min.js',('assets/Gminus1.glb' if opts.model=='original' else 'assets/Gminus1-compact.glb'),'vendor/xr8/xr.js','vendor/xr8/xr-slam.js','assets/Gminus1-poster.png']
 class Server(http.server.ThreadingHTTPServer):request_queue_size=128;daemon_threads=True
 class Handler(http.server.SimpleHTTPRequestHandler):
  def __init__(self,*args,**kw):super().__init__(*args,directory=str(ROOT),**kw)
  def log_message(self,*args):pass
 server=Server(('127.0.0.1',0),Handler);threading.Thread(target=server.serve_forever,daemon=True).start();base='http://127.0.0.1:'+str(server.server_port)+'/'
-results={'scope':'Loopback static HTTP file transfers only. No phone GPU, browser decode, public hosting, or venue Wi-Fi tested.','files':{f:(ROOT/f).stat().st_size for f in FILES},'trials':[]}
+results={'model':opts.model,'scope':'Loopback static HTTP file transfers only. No phone GPU, browser decode, public hosting, or venue Wi-Fi tested.','files':{f:(ROOT/f).stat().st_size for f in FILES},'trials':[]}
 for n in (30,50):
  barrier=threading.Barrier(n)
  def visitor(i):

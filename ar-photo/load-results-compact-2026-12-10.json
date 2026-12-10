@@ -1,0 +1,31 @@
+{
+  "model": "compact",
+  "scope": "Loopback static HTTP file transfers only. No phone GPU, browser decode, public hosting, or venue Wi-Fi tested.",
+  "files": {
+    "ground-ar-4.0.0.min.js": 712404,
+    "assets/Gminus1-compact.glb": 32464496,
+    "vendor/xr8/xr.js": 1036695,
+    "vendor/xr8/xr-slam.js": 5538007,
+    "assets/Gminus1-poster.png": 644084
+  },
+  "trials": [
+    {
+      "visitors": 30,
+      "success": 30,
+      "errors": [],
+      "wallSeconds": 10.206,
+      "totalBytes": 1211870580,
+      "p50Seconds": 9.074,
+      "p95Seconds": 10.187
+    },
+    {
+      "visitors": 50,
+      "success": 50,
+      "errors": [],
+      "wallSeconds": 1.46,
+      "totalBytes": 2019784300,
+      "p50Seconds": 1.399,
+      "p95Seconds": 1.446
+    }
+  ]
+}

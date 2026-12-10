@@ -239,3 +239,20 @@ iPhone 的 Apple Quick Look 是系統檢視器，不支援網頁任意置入一�
 已測：官方引擎與 SLAM 在桌面瀏覽器載入成功；強制 iPhone 分流可讀取目前模型並顯示共用開始按鈕；模擬 SDK pipeline 驗證放置、照片回呼、關閉重啟、燈光與原有控制。**尚未實測實體 iPhone / Android 的追蹤、地面成功率、照片色彩與影像品質，不能視為正式上線驗收。**
 
 實機驗收：Safari / Android Chrome 各允許後鏡頭及動作權限 → 有紋理地板左右移動 → 綠圈 → 按放在這裡 → 繞角色確認位置 → 調燈光 → 拍照比對 → 換素材 → 關閉/鎖屏後重開重掃。失敗請記錄手機/系統/瀏覽器版本、是否有權限提示、進度與狀態文字。30–50 人測試見 LOAD-TEST.md。
+
+
+## v4.1.0 模型壓縮與主管比較入口
+首頁加入兩組按鈕，可組合四種展示：舊版原生 AR／新版共用網頁 AR，以及原始／壓縮模型。切換會重載頁面並保留另一組選擇；不要在拍照中途操作首頁。預設新版網頁 AR＋壓縮模型，只下載選定的 GLB，不預載原始大型模型。
+
+- 新版：`?ar=web&model=compact`。iOS/Android 皆使用 8th Wall 共用網頁控制，實機追蹤驗收仍待完成。
+- 舊版：`?ar=native&model=compact`。Android 使用 WebXR/ARCore；iPhone 使用 Apple Quick Look/USDZ，沒有我們的網頁燈光或放置按鈕。
+- 模型原始版：將 `model=compact` 改為 `model=original`；也可直接點首頁按鈕。
+- 一般相機無 AR 選項照常保留。桌面原有深度機台維持原入口。
+
+GLB：70,207,336 → 32,464,496 bytes（減少 53.76%）。全部 12 張貼圖仍為 2048×2048，法線貼圖 WebP 無損、其他貼圖 WebP 品質 95，透明度保持；使用標準 EXT_texture_webp，現有 Three.js GLTFLoader 已實際載入驗證。未簡化幾何、未改骨架、未改動畫：原始與壓縮 GLB 非影像 bufferView 位元組完全一致，meshes/accessors/animations/skins/nodes/materials 等結構一致。Idle 3.083 秒、539 軌。原始 GLB 保留為對照與備份。
+
+舊版 iPhone USDZ：69,617,296 → 47,233,974 bytes（減少 32.15%）。保留法線 PNG，其他原本不透明貼圖改 JPEG 品質 95、無色度抽樣，解析度仍 2048。USD 場景與動畫輸出文字僅貼圖路徑不同；OpenUSD 可開啟 ZIP_STORED、64-byte aligned 封裝，所有貼圖引用存在。原始 USDZ 未變動。**尚未以實體 iPhone Quick Look 檢查壓縮 USDZ 的外觀與動畫。**
+
+已在桌面瀏覽器用同一組鏡頭/燈光比對 GLB 全身與近距離畫面，未見明顯畫質落差；兩者均可載入並播放動畫。這不表示逐像素相同：除法線外採高品質有損編碼。原始貼圖與原始模型另外保留於開發工作備份，網站中的原始模型仍可選。
+
+載入仍有約 40 MB 級首次流量（含追蹤引擎與海報），不能承諾 50 人在現場快速完成；本次優先保留畫質。測試腳本預設壓縮模型，`--model original` 可測原始模型；兩輪必須分開記錄，不能以本機傳輸秒數推論真實 Wi-Fi。詳見 LOAD-TEST.md。

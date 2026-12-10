@@ -1,0 +1,183 @@
+{
+  "sourceBytes": 70207336,
+  "sourceSHA256": "549f3169e32a876321fd69e61f0010e5a22e6d7b71a0a62de741375d031e95ee",
+  "variants": {
+    "lossless": 39583848,
+    "balanced": 32464496,
+    "quality": 23252180
+  },
+  "textures": [
+    {
+      "name": "MinusGojiBody_Emission",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "sourceBytes": 1872951,
+      "losslessBytes": 906618,
+      "qualityBytes": 542752,
+      "quality": 95,
+      "psnr": 42.23,
+      "alphaEqual": true
+    },
+    {
+      "name": "MinusGojiBody_Normal",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "sourceBytes": 8639609,
+      "losslessBytes": 5559110,
+      "qualityBytes": 2605098,
+      "quality": 98,
+      "psnr": 25.22,
+      "alphaEqual": true
+    },
+    {
+      "name": "MinusGojiBody_Diffuse",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "sourceBytes": 6972818,
+      "losslessBytes": 2971488,
+      "qualityBytes": 1913074,
+      "quality": 95,
+      "psnr": 39.13,
+      "alphaEqual": true
+    },
+    {
+      "name": "MinusGojiBody_Roughness",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "sourceBytes": 3913502,
+      "losslessBytes": 2237614,
+      "qualityBytes": 1340032,
+      "quality": 95,
+      "psnr": 39.43,
+      "alphaEqual": true
+    },
+    {
+      "name": "MinusGojiArms_Emission",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "sourceBytes": 2484477,
+      "losslessBytes": 1206814,
+      "qualityBytes": 669688,
+      "quality": 95,
+      "psnr": 40.76,
+      "alphaEqual": true
+    },
+    {
+      "name": "MinusGojiArms_Normal",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "sourceBytes": 8941011,
+      "losslessBytes": 5796728,
+      "qualityBytes": 2695122,
+      "quality": 98,
+      "psnr": 25.18,
+      "alphaEqual": true
+    },
+    {
+      "name": "MinusGojiArms_Diffuse",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "sourceBytes": 7837332,
+      "losslessBytes": 3086894,
+      "qualityBytes": 2059156,
+      "quality": 95,
+      "psnr": 39.09,
+      "alphaEqual": true
+    },
+    {
+      "name": "MinusGojiArms_Roughness",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "sourceBytes": 4137016,
+      "losslessBytes": 2384556,
+      "qualityBytes": 1405972,
+      "quality": 95,
+      "psnr": 38.73,
+      "alphaEqual": true
+    },
+    {
+      "name": "MinusGojiLegs_Emission",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "sourceBytes": 1719753,
+      "losslessBytes": 812714,
+      "qualityBytes": 525072,
+      "quality": 95,
+      "psnr": 40.34,
+      "alphaEqual": true
+    },
+    {
+      "name": "MinusGojiLegs_Normal",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "sourceBytes": 8237129,
+      "losslessBytes": 5921882,
+      "qualityBytes": 2765196,
+      "quality": 98,
+      "psnr": 24.87,
+      "alphaEqual": true
+    },
+    {
+      "name": "MinusGojiLegs_Diffuse",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "sourceBytes": 8143349,
+      "losslessBytes": 3168256,
+      "qualityBytes": 2134310,
+      "quality": 95,
+      "psnr": 38.7,
+      "alphaEqual": true
+    },
+    {
+      "name": "MinusGojiLegs_Roughness",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "sourceBytes": 4209041,
+      "losslessBytes": 2431316,
+      "qualityBytes": 1496866,
+      "quality": 95,
+      "psnr": 38.14,
+      "alphaEqual": true
+    }
+  ],
+  "selected": "balanced",
+  "usdz": {
+    "sourceBytes": 69617296,
+    "compressedBytes": 47233974,
+    "verified": "OpenUSD opens; all assets resolve; scene/animation unchanged except image paths"
+  },
+  "verification": {
+    "geometryAnimationBytesIdentical": true,
+    "allTextureDimensions": [
+      2048,
+      2048
+    ],
+    "normalMapsPixelIdentical": true,
+    "browserComparison": "same camera/light at full body and close view; Idle 3.083s, 539 tracks; no console errors",
+    "physicalPhonesTested": false
+  }
+}
