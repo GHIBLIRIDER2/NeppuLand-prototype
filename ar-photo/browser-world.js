@@ -1,3 +1,5 @@
+import {requestCameraFocus} from './camera-focus.js';
+import {projectionConfig,validReality} from './tracking-state.js';
 import {SurfacePoints} from './surface-points.js';
 import * as T from 'three';
 let sdkTask;
@@ -10,22 +12,22 @@ export function loadWorldSDK(){
  }).catch(e=>{sdkTask=null;throw e});return sdkTask;
 }
 export class BrowserWorldSession extends EventTarget{
- constructor({XR8,canvas,onFrame,onReady,onError}){super();Object.assign(this,{XR8,canvas,onFrame,onReady,onError});this.surfaces=new SurfacePoints();this.visibilityState='visible';this.ended=false;this.ready=false}
+ constructor({XR8,canvas,onFrame,onReady,onError,onStatus=()=>{}}){super();Object.assign(this,{XR8,canvas,onFrame,onReady,onError,onStatus});this.surfaces=new SurfacePoints();this.visibilityState='visible';this.ended=false;this.ready=false}
  async start(){
   const xr=this.XR8;this.camera=new T.PerspectiveCamera();this.camera.near=.01;this.camera.far=30;
   // Official public pipeline API only. The distributed binary remains unmodified.
   xr.XrController.configure({disableWorldTracking:false,enableWorldPoints:true,scale:'absolute'});
   const session=this;
-  this.module={name:'neppuland-photo',onStart({GLctx,canvasWidth,canvasHeight}){
+  this.module={name:'neppuland-photo',onStart({GLctx,canvasWidth,canvasHeight,stream}){
    if(session.ended)return;
    session.renderer=new T.WebGLRenderer({canvas:session.canvas,context:GLctx,alpha:false,antialias:true});session.renderer.autoClear=false;session.renderer.setSize(canvasWidth,canvasHeight,false);session.renderer.shadowMap.enabled=true;session.renderer.shadowMap.type=T.PCFSoftShadowMap;
-   session.renderer.xr.getCamera=()=>session.camera;session.ready=true;session.onReady(session);
+   session.focusTrack=stream?.getVideoTracks?.()[0]||null;xr.XrController.updateCameraProjectionMatrix({...projectionConfig(canvasWidth,canvasHeight),origin:{x:0,y:1.5,z:0},facing:{w:1,x:0,y:0,z:0}});session.renderer.xr.getCamera=()=>session.camera;session.ready=true;session.onReady(session);
   },onUpdate({processCpuResult}){session.reality=processCpuResult?.reality},onRender(){
-   if(!session.ready||session.ended)return;const r=session.reality;if(!r)return;
+   if(!session.ready||session.ended)return;const r=session.reality;if(!validReality(r)){session.onStatus({tracking:r?.trackingStatus||'INITIALIZING',reason:r?.trackingReason||'等待有效位置',points:r?.worldPoints?.length||0,projection:false});session.renderer.resetState();session.renderer.clearDepth();session.onFrame(performance.now(),session.frame(false));return;}
    const c=session.camera;c.position.set(r.position.x,r.position.y,r.position.z);c.quaternion.set(r.rotation.x,r.rotation.y,r.rotation.z,r.rotation.w);c.projectionMatrix.fromArray(r.intrinsics);c.projectionMatrixInverse.copy(c.projectionMatrix).invert();c.updateMatrixWorld(true);
    const tracked=r.trackingStatus==='NORMAL';if(tracked)session.surfaces.observe(r.worldPoints,c.position);else session.surfaces.reset();
-   session.renderer.resetState();session.renderer.clearDepth();session.onFrame(performance.now(),session.frame(tracked));
-  },onCanvasSizeChange({canvasWidth,canvasHeight}){session.renderer?.setSize(canvasWidth,canvasHeight,false)},onException(error){session.onError(Error(error?.message||'AR 追蹤引擎發生錯誤'))},onCameraStatusChange({status}){if(status==='failed')session.onError(Error('相機開啟失敗，請確認後鏡頭與權限。'))}};
+   session.onStatus({tracking:r.trackingStatus,reason:r.trackingReason||'',points:r.worldPoints?.length||0,cachedPoints:session.surfaces.points.size,planePoints:session.surfaces.level?.count||0,projection:true});session.renderer.resetState();session.renderer.clearDepth();session.onFrame(performance.now(),session.frame(tracked));
+  },onCanvasSizeChange({canvasWidth,canvasHeight}){session.renderer?.setSize(canvasWidth,canvasHeight,false);xr.XrController.updateCameraProjectionMatrix(projectionConfig(canvasWidth,canvasHeight))},onException(error){session.onError(Error(error?.message||'AR 追蹤引擎發生錯誤'))},onAttach({stream}){const track=stream?.getVideoTracks?.()[0];if(track&&track!==session.focusTrack){session.focusTrack=track;requestCameraFocus(track).then(result=>session.onStatus({focus:result.message}))}},onCameraStatusChange({status,stream}){session.focusTrack=stream?.getVideoTracks?.()[0]||session.focusTrack;if(status==='failed')session.onError(Error('相機開啟失敗，請確認後鏡頭與權限。'))}};
   this.modules=[xr.GlTextureRenderer.pipelineModule(),xr.XrController.pipelineModule(),this.module];xr.addCameraPipelineModules(this.modules);
   xr.run({canvas:this.canvas,webgl2:true,allowedDevices:xr.XrConfig.device().MOBILE,cameraConfig:{direction:xr.XrConfig.camera().BACK},sessionConfiguration:{defaultEnvironment:{disabled:true}},glContextConfig:{antialias:true,alpha:false,preserveDrawingBuffer:false}});
  }

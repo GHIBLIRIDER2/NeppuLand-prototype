@@ -268,3 +268,15 @@ Android 系統 AR 備援使用舊版 WebXR/ARCore；iPhone 直接使用所選模
 立牌選檔與格式辨識明確支援 PNG/JPG/WebP/AVIF 靜態圖片、GIF 動畫、MP4/MOV/WebM 影片。修正沒有 MIME 資訊時 WebP/AVIF/WebM 被誤標為 JPEG/MP4 的問題。影片封裝不代表編碼一定受裝置支援：透明 WebM 尤其需要瀏覽器支援對應 codec/alpha，無支援時顯示解碼失敗，不假裝移除背景成功。動態 WebP/AVIF 不承諾播放動畫，動畫請用 GIF 或相容影片。
 
 已測：桌面瀏覽器 WebP/AVIF 透明像素仍為 alpha=0；VP8 WebM 影片首幀載入成功（測試檔省略 MIME，驗證副檔名辨識）。模擬引擎失敗後顯示備援，iPhone 原生連結指向選定 USDZ，點一般相機入口能離開故障路徑且準備完成。既有生命週期、放置、燈光、拍照回呼、重啟的模擬回歸測試通過。未測每款手機或透明 WebM 解碼。
+
+
+## v4.1.2 iPhone 網頁 AR 顯示與對焦檢查
+保留使用者修改的 index.html 標題/文字、ar.html、diagnostics.html；只調整版本參數與必要控制介面。原始 Gminus1.glb/usdz 與壓縮 Gminus1-compact.glb/usdz 檔名不變，model-config.js 的 variants 選擇不變。首頁先前腳本仍帶 v=3.7.1，現在統一 v=4.1.2 並換快取版本，避免舊快取混用。
+
+1. 以官方 XrController.updateCameraProjectionMatrix API 明確傳入 canvas pixelRectWidth/pixelRectHeight、near/far，以及初始 origin/facing；旋轉/尺寸改變時只更新投影範圍，不重設原點。初始化資料不完整或投影矩陣全零時不讀取空位置，保持等待而不當成已定位。
+2. 移除沒有文件依據的特徵點 confidence 0.3 門檻，無 ID 的點以位置生成鍵，避免整包點被 Map 合併為一點。延長暫存點生命期、以較寬高度容差估計平面；仍要求足夠二維分布與 15 幀穩定，沒有資料不產生假地面。這仍是實驗水平面估計，尚未以實體 iPhone 驗證穩定度。
+3. 放置後進階面板預設收起，底部高度上限 44dvh，以免控制介面遮住角色。大小/移動/燈光/備援在「調整角色／燈光／備援」內。已使用目前壓縮模型、真實 Three.js 渲染與模擬追蹤資料，實際看到角色放在圈位置且未被面板蓋住；非實體手機追蹤測試。
+4. 新增 AR 檢查資訊與複製按鈕：tracking、有效投影、特徵點/平面點數、drawCalls、模型距離與是否在畫面內，讓實機問題能區分追蹤與渲染。
+5. 預設要求相機 continuous focus（僅限 getCapabilities 明確支援時）。單指輕點畫面會送出對焦要求，雙指縮放不誤觸；若不支援，明示由系統自動對焦，不畫假的成功標記。pointsOfInterest 只有瀏覽器宣告支援才傳送。Safari/原生 WebXR 不一定開放該介面，程式無法保證手動對焦成功；不要求額外相機串流。
+
+已測：正常/空/全零投影處理，設定尺寸與裁切距離，對焦支援/不支援、輕點/雙指區分；原有模型放置、燈光、JPEG 回呼、生命週期與重啟模擬測試。實體 iPhone 修正結果待驗收，不能認定已找出該裝置唯一根因。

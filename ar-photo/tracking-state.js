@@ -1,0 +1,2 @@
+export function projectionConfig(width,height){return {cam:{pixelRectWidth:width,pixelRectHeight:height,nearClipPlane:.01,farClipPlane:30}}}
+export function validReality(r){return !!r&&[r.position?.x,r.position?.y,r.position?.z,r.rotation?.x,r.rotation?.y,r.rotation?.z,r.rotation?.w].every(Number.isFinite)&&r.intrinsics?.length===16&&Array.from(r.intrinsics).every(Number.isFinite)&&Math.abs(r.intrinsics[0])>1e-6&&Math.abs(r.intrinsics[5])>1e-6&&Math.abs(r.intrinsics[11])>1e-6}
