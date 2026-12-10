@@ -31,3 +31,8 @@
 .tracking-details{pointer-events:auto;background:#10251cdd;max-width:440px;margin:8px auto;border-radius:12px;padding:8px;font-size:12px}.tracking-details pre{white-space:pre-wrap;text-align:left;font-size:11px;max-height:160px;overflow:auto}#xr-focus-status{font-size:12px!important;min-height:0}
 
 .xr-bottom{max-height:44dvh;padding-bottom:max(24px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#10231dcc)}#xr-adjustments{pointer-events:auto;max-height:20dvh;overflow-y:auto;background:#10251ccc;border-radius:14px;max-width:440px;margin:6px auto;padding:8px 12px}#xr-adjustments>summary{cursor:pointer;font-size:13px;font-weight:650}#xr-adjustments .lighting-controls{margin:6px auto}#xr-adjustments .tracking-details{margin:6px auto}#xr-adjustments .backup-action{font-size:12px}#xr-focus-status:empty{display:none}.xr-media-controls{margin:4px 0}.xr-bottom .shutter{margin-top:8px}
+
+.media-picker{display:inline-flex;position:relative;align-items:center;justify-content:center;overflow:hidden;border-radius:999px;background:#d1fa9a;color:#142319;font:inherit;font-size:13px;font-weight:650;padding:8px 12px;cursor:pointer;pointer-events:auto;min-height:40px}.media-picker>input[type=file]{position:absolute;inset:0;width:100%;height:100%;max-width:none!important;min-height:0!important;margin:0;padding:0;opacity:.001;cursor:pointer;pointer-events:auto;touch-action:manipulation;font-size:16px}.media-picker:focus-within{outline:3px solid white;outline-offset:3px}.xr-media-controls .media-picker{margin:0}
+
+/* Keep camera feed and projected geometry at the same undistorted aspect. */
+.xr-canvas{object-fit:contain;background:#000}

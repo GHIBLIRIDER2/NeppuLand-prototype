@@ -77,14 +77,14 @@ export async function createGroundAR({button,check,say,onPhoto=()=>{},modelData=
  function render(time,frame){
   if(!frame||!space||!source||closing)return;frameNow=frame;const pose=frame.getViewerPose(space),tracking=!!pose&&!pose.emulatedPosition;
   if(tracking!==previousTracking){log('空間追蹤',tracking?'位置追蹤中':'位置追蹤不足，暫停顯示');previousTracking=tracking;if(tracking&&lock.locked)status.textContent='站到角色旁邊，按下白色快門。'}
-  if(!tracking){syncPlacementUI(false);root.visible=false;reticle.visible=false;place.disabled=true;lock.observe(null);status.textContent='請緩慢移動手機，重新找到地面。';if(shutter)shutter.disabled=true;renderer.render(scene,camera);return}
+  if(!tracking){syncPlacementUI(false);root.visible=false;reticle.visible=false;place.disabled=true;lock.observe(null);status.textContent='請對準有紋理的桌面或地板，左右平移手機約 20 公分，避免只原地轉動。';if(shutter)shutter.disabled=true;renderer.render(scene,camera);return}
   if(lock.locked){
    root.visible=true;
    if(anchor){const ap=frame.getPose(anchor.anchorSpace,space);root.visible=!!ap;if(ap)root.matrix.fromArray(ap.transform.matrix)}
   }else{
    hit=null;let p=null;
    for(const result of frame.getHitTestResults(source)){const hp=result.getPose(space);if(!hp)continue;const m=hp.transform.matrix;const distance=Math.hypot(m[12]-pose.transform.position.x,m[13]-pose.transform.position.y,m[14]-pose.transform.position.z);if(m[5]>.94&&distance>.25&&distance<5){hit=result;p={x:m[12],y:m[13],z:m[14],up:m[5]};reticle.matrix.fromArray(m);break}}
-   lock.observe(p);reticle.visible=!!p;reticle.material.color.set(lock.candidate?0x99ff88:0xffcc66);status.textContent=lock.candidate?'按「放在這裡」放置角色。':p?'找到水平面，請保持穩定…':'對準地板，緩慢移動手機。';
+   lock.observe(p);reticle.visible=!!p;reticle.material.color.set(lock.candidate?0x99ff88:0xffcc66);status.textContent=lock.candidate?'按「放在這裡」放置角色。':p?'找到水平面，請保持穩定…':'對準有紋理的桌面或地板，左右平移約 20 公分，再停穩。';
   }
   syncPlacementUI(true);
   if(shutter){const canShoot=!!binding&&!!pose.views[0]?.camera&&!!lock.locked&&root.visible;shutter.disabled=!canShoot;shutter.title=canShoot?'拍照':!lock.locked?'請先放置角色':'此裝置未提供合照影像';const alt=document.getElementById("xr-fallback");if(alt)alt.hidden=!lock.locked||canShoot;if(lock.locked&&!canShoot)status.textContent="此手機目前無法取得合照影像，可改用一般相機合照。";}

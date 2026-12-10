@@ -1,3 +1,4 @@
+import {wireMediaPickers} from './media-picker.js';
 import {backupLinks} from './ar-backup.js';
 import {resolveDemo,demoURL} from './demo-options.js';
 import {createPhotoActions} from './photo-actions.js';
@@ -6,11 +7,12 @@ import {downloadAssets} from './startup-loader.js';
 const $=id=>document.getElementById(id),start=$('start'),note=$('visitor-status'),fallback=$('fallback');
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 const demoChoice=resolveDemo(window.ARPhotoModel||{},location.search),modelOptions=demoChoice.options,legacy=demoChoice.legacy;
-const checks={version:'4.1.2',interfaceReady:Math.round(performance.now())};
+const checks={version:'4.1.4',interfaceReady:Math.round(performance.now())};
 function say(t){note.textContent=t}function check(k,v){checks[k]=v;console.info('[AR]',k,v);if(k==='backupRecommended')showBackup(String(v))}
 const photoActions=createPhotoActions({get:$});
 function onPhoto(value){photoActions.setPhoto(value);check('photoBytes',value.size)}
 const ios=window.__arDevice==='ios',mobile=window.__arDevice==='android'||ios;
+let mediaPicker=null;
 let mode='3d',experience=null,engine=null,preparing=null,media=null,customMedia=false,xrUnavailable=false,mediaController=null,selection=0,mediaBusy=false,iosGeneratedURL=null;
 let cameraOnly=new URLSearchParams(location.search).get('capture')==='camera',changingCapture=false,lastMediaInput=null;
 const demo=modelOptions.standee||'assets/robot-poster.png';
@@ -34,7 +36,7 @@ async function prepare(forceWebcam=false){
   try{
    if(!legacy&&!forceWebcam&&new URLSearchParams(location.search).get('testFault')==='engine')throw Error('測試：模擬網頁 AR 引擎失效。');
    const supported=!isSecureContext?Promise.reject(Error('請使用 HTTPS 開啟相機。')):legacy&&!forceWebcam?(!navigator.xr?Promise.reject(Error('舊版需要支援 WebXR 的 Android，請改選新版或一般相機。')):navigator.xr.isSessionSupported('immersive-ar').then(ok=>{if(!ok)throw Error('此裝置不支援舊版地面 AR，請改選新版。');return true})):Promise.resolve(true);
-   const task=(async()=>{const files=downloadAssets([{url:'./ground-ar-4.1.2.min.js',bytes:718249},{url:modelOptions.glb||'./assets/robot-dance.glb',bytes:modelOptions.glbBytes??null},...(!forceWebcam&&!legacy?[{url:'./vendor/xr8/xr.js',bytes:1036695},{url:'./vendor/xr8/xr-slam.js',bytes:5538007}]:[])],{signal:controller.signal,onProgress:({loaded,total})=>{if(total){const pct=Math.min(100,Math.floor(loaded/total*100));progress.value=pct;label.textContent='下載拍照功能 '+pct+'%'}else{progress.removeAttribute('value');label.textContent='已收到 '+Math.round(loaded/1024)+' KB'}}});const [,buffers]=await Promise.all([supported,files]);if(!forceWebcam&&!legacy&&'caches'in window){try{const cache=await caches.open('ar-photo-world-sdk-v1');for(const [i,name]of [[2,'xr.js'],[3,'xr-slam.js']])await cache.put(new URL('./vendor/xr8/'+name,location.href).href,new Response(buffers[i],{headers:{'Content-Type':'application/javascript'}}))}catch(e){check('sdkCache',e.message)}}controller.signal.throwIfAborted();progress.removeAttribute('value');label.textContent='下載完成，正在準備角色…';moduleURL=URL.createObjectURL(new Blob([buffers[0]],{type:'text/javascript'}));engine=await import(moduleURL);controller.signal.throwIfAborted();experience=await engine.createGroundAR({button:start,check,say,onPhoto,modelData:buffers[1],signal:controller.signal,modelOptions,webcam:forceWebcam,crossPlatform:!legacy});controller.signal.throwIfAborted();experience.setMode(mode);if(media)experience.setMedia(media);return experience})();
+   const task=(async()=>{const files=downloadAssets([{url:'./ground-ar-4.1.4.min.js',bytes:718938},{url:modelOptions.glb||'./assets/robot-dance.glb',bytes:modelOptions.glbBytes??null},...(!forceWebcam&&!legacy?[{url:'./vendor/xr8/xr.js',bytes:1036695},{url:'./vendor/xr8/xr-slam.js',bytes:5538007}]:[])],{signal:controller.signal,onProgress:({loaded,total})=>{if(total){const pct=Math.min(100,Math.floor(loaded/total*100));progress.value=pct;label.textContent='下載拍照功能 '+pct+'%'}else{progress.removeAttribute('value');label.textContent='已收到 '+Math.round(loaded/1024)+' KB'}}});const [,buffers]=await Promise.all([supported,files]);if(!forceWebcam&&!legacy&&'caches'in window){try{const cache=await caches.open('ar-photo-world-sdk-v1');for(const [i,name]of [[2,'xr.js'],[3,'xr-slam.js']])await cache.put(new URL('./vendor/xr8/'+name,location.href).href,new Response(buffers[i],{headers:{'Content-Type':'application/javascript'}}))}catch(e){check('sdkCache',e.message)}}controller.signal.throwIfAborted();progress.removeAttribute('value');label.textContent='下載完成，正在準備角色…';moduleURL=URL.createObjectURL(new Blob([buffers[0]],{type:'text/javascript'}));engine=await import(moduleURL);controller.signal.throwIfAborted();experience=await engine.createGroundAR({button:start,check,say,onPhoto,modelData:buffers[1],signal:controller.signal,modelOptions,webcam:forceWebcam,crossPlatform:!legacy});controller.signal.throwIfAborted();experience.setMode(mode);if(media)experience.setMedia(media);return experience})();
    await foregroundTimeout(task,120000,controller);start.disabled=false;start.textContent='開始拍照';ui.hidden=true;check('readyMs',Math.round(performance.now()-began));syncModes();return experience;
   }catch(e){controller.abort();start.disabled=false;start.textContent='重新準備';start.onclick=()=>prepare(forceWebcam).catch(()=>{});label.textContent='準備未完成';say(e.message);fallback.hidden=false;showBackup(e.message);check('startupError',e.message);throw e}
   finally{clearInterval(timer);if(moduleURL)URL.revokeObjectURL(moduleURL);preparing=null}
@@ -53,7 +55,7 @@ async function loadMedia(input,{isCustom=true}={}){
   if(legacy&&ios&&!cameraOnly&&isCustom){const result=await foregroundTimeout(engine.buildIOSStandee(media,{heightCm:Number(modelOptions.heightCm)||55,onProgress:progress,signal:controller.signal}),120000,controller);if(id!==selection)return;iosGeneratedURL=URL.createObjectURL(result.blob)}
   lastMediaInput=input;customMedia=isCustom;syncModes();$('media-name').textContent=(input instanceof File?input.name:String(input).split('/').pop())+' · 已準備好';say(cameraOnly?'素材已準備好，使用一般相機合照，不偵測地面。':legacy&&ios?'素材已準備好，按開始使用 Apple 原生 AR。':'素材已準備好，開始後可選擇地面放置位置。');
  }catch(e){if(id===selection&&e.name!=='AbortError'){$('media-name').textContent='素材讀取失敗：'+e.message;say(media?'素材未更換，請重試或換檔案。':'尚無可用的立牌素材，請重新選取或使用示範立牌。')}}
- finally{clearInterval(clock);if(id===selection){mediaBusy=false;experience?.finishMaterialChange();start.disabled=!experience||(mode==='standee'&&!media)||(legacy&&ios&&!cameraOnly&&mode==='standee'&&customMedia&&!iosGeneratedURL);for(const prefix of ['','xr-']){$(prefix+'media-loading').hidden=true;$(prefix+'media-unlock').hidden=true;$(prefix+'media-unlock').onclick=null}}}
+ finally{clearInterval(clock);if(id===selection){mediaBusy=false;if(!mediaPicker?.isOpen())experience?.finishMaterialChange();start.disabled=!experience||(mode==='standee'&&!media)||(legacy&&ios&&!cameraOnly&&mode==='standee'&&customMedia&&!iosGeneratedURL);for(const prefix of ['','xr-']){$(prefix+'media-loading').hidden=true;$(prefix+'media-unlock').hidden=true;$(prefix+'media-unlock').onclick=null}}}
 }
 async function selectMode(next){
  mode=next;if(mode==='standee'&&!mobile&&!ios)cameraOnly=true;syncModes();
@@ -62,9 +64,11 @@ async function selectMode(next){
  if(!media)await loadMedia(demo,{isCustom:false});else if(experience){start.onclick=null;syncModes()}
 }
 $('mode-3d').onclick=()=>selectMode('3d');$('mode-standee').onclick=()=>selectMode('standee');$('xr-mode-toggle').onclick=()=>selectMode(mode==='3d'?'standee':'3d');
-function pickMedia(event){event?.preventDefault();event?.stopPropagation();experience?.beginMaterialChange();say('選好素材後，回到此頁面等待載入。');$('media-file').click()}
-$('pick-media').onclick=$('xr-pick-media').onclick=pickMedia;$('media-file').onchange=()=>{const file=$('media-file').files[0];if(!file)experience?.finishMaterialChange();if(file){mode='standee';customMedia=true;syncModes();loadMedia(file)}$('media-file').value=''};
-$('media-file').addEventListener('cancel',()=>experience?.finishMaterialChange());
+mediaPicker=wireMediaPickers([$('media-file'),$('xr-media-file')],{
+ onOpen(){experience?.beginMaterialChange();say('請從手機選擇圖片或影片。')},
+ onFile(file){mode='standee';customMedia=true;syncModes();loadMedia(file)},
+ onCancel(){experience?.finishMaterialChange();say(media?'已取消選檔，保留目前素材。':'已取消選檔，可重新選擇圖片或影片。')}
+});
 $('load-media-url').onclick=()=>{try{const url=new URL($('media-url').value);if(!['http:','https:'].includes(url.protocol))throw Error();mode='standee';customMedia=true;syncModes();loadMedia(url.href)}catch{$('media-name').textContent='請輸入完整的 HTTPS 素材網址。'}};
 $('demo-media').onclick=()=>{customMedia=false;mode='standee';syncModes();loadMedia(demo,{isCustom:false})};
 start.addEventListener('click',event=>{if(mediaBusy||document.visibilityState!=='visible'){event.preventDefault();event.stopImmediatePropagation();say(mediaBusy?'素材仍在準備中，請等候完成。':'請回到此頁面，再按開始拍照。')}},true);
