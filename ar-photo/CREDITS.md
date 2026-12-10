@@ -30,3 +30,7 @@ GIF 解碼：gifuct-js 2.1.2、js-binary-schema-parser 2.0.3，Matt Way，MIT。
 
 
 本機 iPhone USDZ 轉換：Three.js USDZExporter（Three.js MIT，原始碼位於 vendor/exporters）。封裝依賴 fflate 0.8.3，MIT，授權於 vendor/LICENSE-fflate.txt。
+
+
+## Browser world tracking (v4.0.0)
+Includes the unmodified @8thwall/engine-binary 1.0.0 official distribution. Copyright © 2026 Niantic Spatial, Inc. All rights reserved. Licensed under XR ENGINE LICENSE AGREEMENT, not MIT. Full license and warranty disclaimer: [vendor/xr8/LICENSE](vendor/xr8/LICENSE). Source package: https://registry.npmjs.org/@8thwall/engine-binary/-/engine-binary-1.0.0.tgz . Public API integration only; no binary modification or reverse engineering. https://8thwall.org/docs/open-source/

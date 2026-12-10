@@ -1,0 +1,36 @@
+import {SurfacePoints} from './surface-points.js';
+import * as T from 'three';
+let sdkTask;
+export function loadWorldSDK(){
+ if(sdkTask)return sdkTask;
+ sdkTask=new Promise((resolve,reject)=>{
+  if(window.XR8?.XrController){resolve(window.XR8);return}
+  let timer;const done=()=>{clearTimeout(timer);window.removeEventListener('xrloaded',done);window.XR8?resolve(window.XR8):reject(Error('AR 引擎未就緒'))};
+  window.addEventListener('xrloaded',done,{once:true});const script=document.createElement('script');script.src=new URL('./vendor/xr8/xr.js',location.href).href;script.async=true;script.dataset.preloadChunks='slam';script.onerror=()=>{clearTimeout(timer);window.removeEventListener('xrloaded',done);script.remove();reject(Error('AR 引擎載入失敗，請檢查網路後重試。'))};timer=setTimeout(()=>{script.onerror()},90000);document.head.append(script);
+ }).catch(e=>{sdkTask=null;throw e});return sdkTask;
+}
+export class BrowserWorldSession extends EventTarget{
+ constructor({XR8,canvas,onFrame,onReady,onError}){super();Object.assign(this,{XR8,canvas,onFrame,onReady,onError});this.surfaces=new SurfacePoints();this.visibilityState='visible';this.ended=false;this.ready=false}
+ async start(){
+  const xr=this.XR8;this.camera=new T.PerspectiveCamera();this.camera.near=.01;this.camera.far=30;
+  // Official public pipeline API only. The distributed binary remains unmodified.
+  xr.XrController.configure({disableWorldTracking:false,enableWorldPoints:true,scale:'absolute'});
+  const session=this;
+  this.module={name:'neppuland-photo',onStart({GLctx,canvasWidth,canvasHeight}){
+   if(session.ended)return;
+   session.renderer=new T.WebGLRenderer({canvas:session.canvas,context:GLctx,alpha:false,antialias:true});session.renderer.autoClear=false;session.renderer.setSize(canvasWidth,canvasHeight,false);session.renderer.shadowMap.enabled=true;session.renderer.shadowMap.type=T.PCFSoftShadowMap;
+   session.renderer.xr.getCamera=()=>session.camera;session.ready=true;session.onReady(session);
+  },onUpdate({processCpuResult}){session.reality=processCpuResult?.reality},onRender(){
+   if(!session.ready||session.ended)return;const r=session.reality;if(!r)return;
+   const c=session.camera;c.position.set(r.position.x,r.position.y,r.position.z);c.quaternion.set(r.rotation.x,r.rotation.y,r.rotation.z,r.rotation.w);c.projectionMatrix.fromArray(r.intrinsics);c.projectionMatrixInverse.copy(c.projectionMatrix).invert();c.updateMatrixWorld(true);
+   const tracked=r.trackingStatus==='NORMAL';if(tracked)session.surfaces.observe(r.worldPoints,c.position);else session.surfaces.reset();
+   session.renderer.resetState();session.renderer.clearDepth();session.onFrame(performance.now(),session.frame(tracked));
+  },onCanvasSizeChange({canvasWidth,canvasHeight}){session.renderer?.setSize(canvasWidth,canvasHeight,false)},onException(error){session.onError(Error(error?.message||'AR 追蹤引擎發生錯誤'))},onCameraStatusChange({status}){if(status==='failed')session.onError(Error('相機開啟失敗，請確認後鏡頭與權限。'))}};
+  this.modules=[xr.GlTextureRenderer.pipelineModule(),xr.XrController.pipelineModule(),this.module];xr.addCameraPipelineModules(this.modules);
+  xr.run({canvas:this.canvas,webgl2:true,allowedDevices:xr.XrConfig.device().MOBILE,cameraConfig:{direction:xr.XrConfig.camera().BACK},sessionConfiguration:{defaultEnvironment:{disabled:true}},glContextConfig:{antialias:true,alpha:false,preserveDrawingBuffer:false}});
+ }
+ frame(tracked){const c=this.camera,session=this;return {getViewerPose(){return tracked?{emulatedPosition:false,transform:{position:c.position},views:[{camera:{width:session.canvas.width,height:session.canvas.height}}]}:null},getHitTestResults(source){if(source?.cancelled||!tracked)return [];const dir=c.getWorldDirection(new T.Vector3()),p=session.surfaces.intersect(c.position,dir);if(!p)return [];const matrix=new T.Matrix4().makeTranslation(p.x,p.y,p.z).toArray();return [{getPose:()=>({transform:{matrix}})}]}}}
+ async requestReferenceSpace(){return {}}
+ async requestHitTestSource(){this.surfaces.reset();return {cancelled:false,cancel(){this.cancelled=true}}}
+ async end(){if(this.ended)return;this.ended=true;this.ready=false;this.XR8.stop();this.XR8.removeCameraPipelineModules(this.modules);this.dispatchEvent(new Event('end'))}
+}
