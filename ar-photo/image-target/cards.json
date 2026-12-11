@@ -4,10 +4,10 @@
     "id": "Bud",
     "label": "Bud",
     "image": "assets/Bud.jpeg",
-    "glb": "assets/Bud_v2.glb",
-    "bytes": 5875008,
+    "glb": "assets/Budd_v3.glb",
+    "bytes": 5678736,
     "usdz": "assets/Bud_v2.usdz",
-    "animation": "Bud_v2_Idle_3s"
+    "animation": "Budd_v3_Idle_3s"
   },
   {
     "index": 1,

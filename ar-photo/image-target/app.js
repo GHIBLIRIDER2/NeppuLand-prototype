@@ -22,7 +22,7 @@ function syncControls(){
  yaw=settings.degrees*Math.PI/180;flat=settings.flat;
  $('rotation').value=settings.degrees;$('rotation-value').textContent=settings.degrees+'°';
  $('size').value=settings.size;$('face-camera').checked=settings.faceCamera;
- $('brightness').value=settings.brightness;
+ $('brightness').value=settings.brightness;$('brightness-value').textContent=settings.brightness+'%';
  $('orientation').textContent=flat?'圖卡：平放':'圖卡：直立';
  $('orientation').disabled=settings.faceCamera;
  lights.update({brightness:settings.brightness});
