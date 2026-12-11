@@ -7,7 +7,7 @@ import {downloadAssets} from './startup-loader.js';
 const $=id=>document.getElementById(id),start=$('start'),note=$('visitor-status'),fallback=$('fallback');
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 const demoChoice=resolveDemo(window.ARPhotoModel||{},location.search),modelOptions=demoChoice.options,legacy=demoChoice.legacy;
-const checks={version:'4.2.0',interfaceReady:Math.round(performance.now())};
+const checks={version:'4.2.1',interfaceReady:Math.round(performance.now())};
 function say(t){note.textContent=t}function check(k,v){checks[k]=v;console.info('[AR]',k,v);if(k==='backupRecommended')showBackup(String(v))}
 const photoActions=createPhotoActions({get:$});
 function onPhoto(value){photoActions.setPhoto(value);check('photoBytes',value.size)}
