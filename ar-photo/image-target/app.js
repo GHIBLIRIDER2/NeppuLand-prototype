@@ -99,3 +99,13 @@ $('face-camera').onchange=()=>changeSettings({faceCamera:$('face-camera').checke
 $('orientation').onclick=()=>changeSettings({flat:!settings.flat});
 $('brightness').oninput=()=>changeSettings({brightness:Number($('brightness').value)});
 window.addEventListener('resize',layout);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){stop().then(()=>say('相機已暫停，請按開啟相機重新開始。'))}});window.addEventListener('pagehide',()=>stop());
+
+function fitControlViewport(){
+ const viewport=window.visualViewport;
+ document.documentElement.style.setProperty('--controls-height',(viewport?.height??window.innerHeight)+'px');
+ document.documentElement.style.setProperty('--controls-top',(viewport?.offsetTop??0)+'px');
+}
+fitControlViewport();
+window.visualViewport?.addEventListener('resize',fitControlViewport);
+window.visualViewport?.addEventListener('scroll',fitControlViewport);
+window.addEventListener('resize',fitControlViewport);
