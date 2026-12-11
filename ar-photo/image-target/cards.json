@@ -24,10 +24,10 @@
     "id": "Dodo",
     "label": "Dodo",
     "image": "assets/Dodo.jpeg",
-    "glb": "assets/03_Dodo.glb",
-    "bytes": 2043504,
-    "usdz": "assets/03_Dodo.usdz",
-    "animation": "03_Dodo_Idle_3s"
+    "glb": "assets/Dodo_v2.glb",
+    "bytes": 4970440,
+    "usdz": "assets/Dodo_v2.usdz",
+    "animation": "Dodo_v2_Idle_3s"
   },
   {
     "index": 3,
