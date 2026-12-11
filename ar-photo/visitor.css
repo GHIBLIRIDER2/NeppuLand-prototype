@@ -36,3 +36,5 @@
 
 /* Keep camera feed and projected geometry at the same undistorted aspect. */
 .xr-canvas{object-fit:contain;background:#000}
+
+.xr-media-controls{flex-wrap:wrap}
