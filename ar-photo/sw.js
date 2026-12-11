@@ -1,6 +1,6 @@
 'use strict';
-const PREFIX='ar-photo-',CACHE='ar-photo-v4-1-9-camera-switch';
-const SHELL=['./','./index.html','./visitor.css','./visitor.js','./photo-actions.js','./demo-options.js','./ar-backup.js','./media-format.js','./media-picker.js','./photo-lighting.js','./browser-world.js','./camera-focus.js','./tracking-state.js','./tracking-health.js','./surface-points.js','./pinch.js','./session-life.js','./visibility.js','./model-config.js','./startup-loader.js','./entry-device.js','./assets/start-photo.svg','./assets/system-ar.svg','./model-textures.js','./ground-ar.js','./ground-lock.js','./xr-photo.js','./standee-media.js','./assets/robot-poster.png'];
+const PREFIX='ar-photo-',CACHE='ar-photo-v4-2-0-image-targets';
+const SHELL=['./image-target/index.html','./image-target/app.js','./image-target/style.css','./image-target/cards.json','./image-target/assets/cards.mind','./vendor/mindar/mindar-image.prod.js','./vendor/mindar/controller-mGt1s8dJ.js','./vendor/mindar/ui-fBadYuor.js','./','./index.html','./visitor.css','./visitor.js','./photo-actions.js','./demo-options.js','./ar-backup.js','./media-format.js','./media-picker.js','./photo-lighting.js','./browser-world.js','./camera-focus.js','./tracking-state.js','./tracking-health.js','./surface-points.js','./pinch.js','./session-life.js','./visibility.js','./model-config.js','./startup-loader.js','./entry-device.js','./assets/start-photo.svg','./assets/system-ar.svg','./model-textures.js','./ground-ar.js','./ground-lock.js','./xr-photo.js','./standee-media.js','./assets/robot-poster.png'];
 const FAST=['./ground-ar-4.1.9.min.js','./kiosk/vendor/three.module.js','./kiosk/vendor/three.core.js','./kiosk/vendor/GLTFLoader.js','./kiosk/vendor/utils/BufferGeometryUtils.js','./kiosk/vendor/utils/SkeletonUtils.js'];
 const PREVIEW=['./vendor/model-viewer-4.4.0.min.js','./assets/robot-dance.glb'];
 const ALLOWED=[...SHELL,...FAST,...PREVIEW,'./assets/standee-demo.usdz','./assets/robot-dance.usdz','./README.md','./CREDITS.md'].map(path=>new URL(path,self.registration.scope).href);
@@ -12,7 +12,7 @@ self.addEventListener('fetch',event=>{
  if(event.request.method!=='GET'||event.request.headers.has('range'))return;
  const url=new URL(event.request.url);if(url.origin!==self.location.origin||!url.href.startsWith(self.registration.scope))return;
  url.search='';url.hash='';
- if(!ALLOWED.includes(url.href)&&!url.pathname.startsWith(new URL('./vendor/xr8/',self.registration.scope).pathname)&&!url.pathname.startsWith(new URL('./assets/',self.registration.scope).pathname))return;
+ if(!ALLOWED.includes(url.href)&&!url.pathname.startsWith(new URL('./vendor/xr8/',self.registration.scope).pathname)&&!url.pathname.startsWith(new URL('./assets/',self.registration.scope).pathname)&&!url.pathname.startsWith(new URL('./image-target/',self.registration.scope).pathname))return;
  event.respondWith((async()=>{
   let cache;
   try{cache=await caches.open(CACHE);const hit=await cache.match(url.href);if(hit)return hit}catch{}

@@ -7,7 +7,7 @@ import {downloadAssets} from './startup-loader.js';
 const $=id=>document.getElementById(id),start=$('start'),note=$('visitor-status'),fallback=$('fallback');
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 const demoChoice=resolveDemo(window.ARPhotoModel||{},location.search),modelOptions=demoChoice.options,legacy=demoChoice.legacy;
-const checks={version:'4.1.9',interfaceReady:Math.round(performance.now())};
+const checks={version:'4.2.0',interfaceReady:Math.round(performance.now())};
 function say(t){note.textContent=t}function check(k,v){checks[k]=v;console.info('[AR]',k,v);if(k==='backupRecommended')showBackup(String(v))}
 const photoActions=createPhotoActions({get:$});
 function onPhoto(value){photoActions.setPhoto(value);check('photoBytes',value.size)}
@@ -19,7 +19,7 @@ const demo=modelOptions.standee||'assets/robot-poster.png';
 function syncModes(){
  $('mode-3d').setAttribute('aria-pressed',String(mode==='3d'));$('mode-standee').setAttribute('aria-pressed',String(mode==='standee'));$('standee-tools').hidden=mode!=='standee';$('xr-pick-media').hidden=mode!=='standee';$('xr-play-media').hidden=mode!=='standee';$('xr-mode-toggle').textContent=mode==='standee'?'切換 3D':'切換立牌';
  $('capture-ar').setAttribute('aria-pressed',String(!cameraOnly));$('capture-camera').setAttribute('aria-pressed',String(cameraOnly));$('xr-capture-toggle').textContent=cameraOnly?'改用地面 AR':'改用一般相機';$('xr-switch-camera').textContent=cameraOnly?'切換前後鏡頭':'前鏡頭合照（無 AR）';
- const native=legacy&&ios&&!cameraOnly&&(mode==='3d'||(customMedia?!!iosGeneratedURL:!!modelOptions.standeeUsdz));$('ios-start').hidden=!native;start.hidden=!!native;
+ const native=legacy&&ios&&!cameraOnly&&(mode==='3d'||(customMedia?!!iosGeneratedURL:!!modelOptions.standeeUsdz));$('ios-start').hidden=!native;$('ios-selfie').hidden=!(legacy&&ios&&!cameraOnly);start.hidden=!!native;
  if(native){$('ios-start').href=(mode==='standee'&&customMedia?iosGeneratedURL:new URL(mode==='3d'?modelOptions.usdz||'assets/robot-dance.usdz':modelOptions.standeeUsdz,location.href).href)+'#allowsContentScaling=1';if(mode==='standee'&&customMedia)$('ios-start').setAttribute('download','standee.usdz');else $('ios-start').removeAttribute('download')}
  if(legacy&&ios&&!cameraOnly&&mode==='standee'&&customMedia&&!iosGeneratedURL)start.disabled=true;
  experience?.setMode(mode);
@@ -95,3 +95,5 @@ syncModes();if(cameraOnly)selectCapture('camera');else if(legacy&&ios){say('舊�
 window.addEventListener('pagehide',()=>{if(!experience?.isChangingMaterial()){mediaController?.abort();media?.pause()}});
 
 $('xr-switch-camera').onclick=async()=>{const control=$('xr-switch-camera');if(control.disabled||changingCapture||mediaBusy)return;control.disabled=true;try{if(!cameraOnly)await selectCapture('camera');if(cameraOnly&&experience)await experience.switchCamera()}catch(error){say('鏡頭切換失敗：'+error.message)}finally{control.disabled=false;syncModes()}};
+
+$('ios-selfie').onclick=async()=>{const b=$('ios-selfie');if(b.disabled||mediaBusy)return;b.disabled=true;try{await selectCapture('camera');if(cameraOnly&&experience)await experience.switchCamera()}catch(e){say(e.message||'前鏡頭無法開啟，請重試。')}finally{b.disabled=false}};

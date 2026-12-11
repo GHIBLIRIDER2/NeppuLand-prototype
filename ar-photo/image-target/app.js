@@ -1,0 +1,47 @@
+if('serviceWorker'in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{});
+import * as T from 'three';
+import {GLTFLoader} from '../kiosk/vendor/GLTFLoader.js';
+import {configureModelTextures} from '../model-textures.js';
+import {downloadAssets} from '../startup-loader.js';
+import {createPhotoActions} from '../photo-actions.js';
+import {createPhotoLighting} from '../photo-lighting.js';
+import {photoSize} from '../xr-photo.js';
+const $=id=>document.getElementById(id),photos=createPhotoActions({get:$});
+const records=await fetch('./cards.json').then(r=>{if(!r.ok)throw Error('圖卡設定載入失敗');return r.json()}).catch(error=>{$('welcome-status').textContent=error.message;$('start').disabled=true;return []});
+for(const record of records){const f=document.createElement('figure'),image=new Image(),caption=document.createElement('figcaption');image.src=record.image;image.alt=record.label;caption.textContent=record.label;f.append(image,caption);$('cards').append(f)}
+let video,stream,renderer,scene,camera,controller,dimensions,post=[],anchors=[],epoch=0,active=false,busy=false,facing='environment',controllerModule,targets,raf,last=0,pendingPhoto=false,flat=false,yaw=0,current=-1;
+const modelErrors=new Map(),models=new Map(),loadingModels=new Map(),lights=createPhotoLighting();let taskController,drainTracking=null;
+const say=text=>{$('status').textContent=text;$('welcome-status').textContent=text};
+function progress(label,loaded,total){$('loading').hidden=false;$('load-label').textContent=total?label+' '+Math.min(100,Math.floor(loaded/total*100))+'%':label;if(total)$('progress').value=loaded/total*100;else $('progress').removeAttribute('value')}
+function layout(){if(!renderer||!video?.videoWidth)return;const w=video.videoWidth,h=video.videoHeight,scale=Math.max(innerWidth/w,innerHeight/h),width=w*scale,height=h*scale;renderer.setSize(w,h,false);for(const el of [video,renderer.domElement])Object.assign(el.style,{width:width+'px',height:height+'px',left:(innerWidth-width)/2+'px',top:(innerHeight-height)/2+'px'});camera.projectionMatrix.fromArray(controller.getProjectionMatrix());camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()}
+function adjust(){for(const model of models.values()){model.content.scale.setScalar(Number($('size').value)/100);model.content.rotation.set(flat?Math.PI/2:0,yaw,0)}}
+async function modelFor(index){
+ if(models.has(index))return models.get(index);if(loadingModels.has(index))return loadingModels.get(index);
+ const record=records[index],signal=taskController.signal;
+ const task=(async()=>{const [data]=await downloadAssets([{url:record.glb,bytes:record.bytes}],{signal,onProgress:({loaded,total})=>progress('載入 '+record.label,loaded,total)});const loader=configureModelTextures(new GLTFLoader(),{android:/Android/i.test(navigator.userAgent)});const gltf=await loader.parseAsync(data,new URL(record.glb,location.href).href.replace(/[^/]*$/,''));signal.throwIfAborted();const character=gltf.scene,mixer=new T.AnimationMixer(character);for(const clip of gltf.animations)mixer.clipAction(clip).play();mixer.update(0);character.updateMatrixWorld(true);const box=new T.Box3().setFromObject(character,true),height=box.max.y-box.min.y;if(!Number.isFinite(height)||height<=0)throw Error('角色尺寸無效');const factor=1/height;character.scale.multiplyScalar(factor);character.position.set(-(box.min.x+box.max.x)/2*factor,-box.min.y*factor,-(box.min.z+box.max.z)/2*factor);const content=new T.Group();content.add(character);const result={content,mixer};models.set(index,result);adjust();return result})();
+ loadingModels.set(index,task);try{return await task}finally{loadingModels.delete(index);if(!loadingModels.size)$('loading').hidden=true}
+}
+function tracked(data,ticket){
+ if(ticket!==epoch||!active||data.type!=='updateMatrix')return;
+ const {targetIndex:index,worldMatrix}=data,anchor=anchors[index];if(!anchor)return;anchor.visible=!!worldMatrix;
+ if(!worldMatrix){if(current===index)current=-1;$('shutter').disabled=!anchors.some(a=>a.visible&&a.children.length);if(!anchors.some(a=>a.visible))say('圖卡離開畫面，請重新對準圖卡。');return}
+ anchor.matrix.fromArray(worldMatrix).multiply(post[index]);anchor.matrixWorldNeedsUpdate=true;current=index;
+ if(models.has(index)){const model=models.get(index);if(model.content.parent!==anchor)anchor.add(model.content);$('shutter').disabled=false;say('已辨識 '+records[index].label+'，可以拍照。')}
+ else if(!loadingModels.has(index)&&(modelErrors.get(index)||0)<performance.now())modelFor(index).then(model=>{if(ticket!==epoch||!active)return;anchor.add(model.content);$('shutter').disabled=!anchor.visible;if(anchor.visible)say('已辨識 '+records[index].label+'，可以拍照。')}).catch(error=>{if(ticket!==epoch)return;modelErrors.set(index,performance.now()+5000);say('角色載入失敗：'+error.message);$('shutter').disabled=true});
+}
+async function start(){
+ if(busy||active)return;if(!isSecureContext){say('請使用 HTTPS 開啟相機。');return}busy=true;$('start').disabled=true;const ticket=++epoch;taskController=new AbortController();
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:/Android|iPhone|iPad/.test(navigator.userAgent)?{exact:facing}:{ideal:facing},width:{ideal:1280},height:{ideal:720}}});if(ticket!==epoch){stream.getTracks().forEach(t=>t.stop());return}
+  video=document.createElement('video');video.muted=true;video.autoplay=true;video.playsInline=true;video.srcObject=stream;$('stage').append(video);await video.play();if(!video.videoWidth)await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=reject});video.width=video.videoWidth;video.height=video.videoHeight;
+  $('welcome').hidden=true;$('stage').hidden=false;$('controls').hidden=false;say('相機已開啟，正在準備圖片辨識…');
+  controllerModule ||= import('../vendor/mindar/mindar-image.prod.js');targets ||= fetch('./assets/cards.mind').then(r=>{if(!r.ok)throw Error('圖卡辨識檔案載入失敗');return r.arrayBuffer()});const [{Controller},bytes]=await Promise.all([controllerModule,targets]);if(ticket!==epoch)return;
+  if(!controller||controller.inputWidth!==video.videoWidth||controller.inputHeight!==video.videoHeight){controller?.dispose();controller?.worker?.terminate();controller=new Controller({inputWidth:video.videoWidth,inputHeight:video.videoHeight,maxTrack:1,warmupTolerance:3,missTolerance:4});({dimensions}=controller.addImageTargetsFromBuffer(bytes))}
+  scene=new T.Scene();camera=new T.PerspectiveCamera();scene.add(lights.ambient,lights.sun);anchors=records.map(()=>{const a=new T.Group();a.visible=false;a.matrixAutoUpdate=false;scene.add(a);return a});post=dimensions.map(([w,h])=>new T.Matrix4().compose(new T.Vector3(w/2,h/2,0),new T.Quaternion(),new T.Vector3(w,w,w)));
+  renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);$('stage').append(renderer.domElement);layout();say('正在準備辨識運算…');await controller.dummyRun(video);if(ticket!==epoch)return;active=true;controller.onUpdate=data=>{if(data.type==='processDone'&&drainTracking){const done=drainTracking;drainTracking=null;setTimeout(done,50)}tracked(data,ticket)};controller.processVideo(video);say('對準任一角色圖卡，不需要掃地板。');last=performance.now();
+  const render=time=>{if(ticket!==epoch||!active)return;const dt=Math.min((time-last)/1000,.05);last=time;for(const model of models.values())model.mixer.update(dt);renderer.render(scene,camera);if(pendingPhoto){pendingPhoto=false;capture()}raf=requestAnimationFrame(render)};raf=requestAnimationFrame(render);
+ }catch(error){await stop();say('無法啟動：'+(error.message||error));}finally{busy=false;$('start').disabled=false}
+}
+async function stop(){const wasActive=active;epoch++;active=false;pendingPhoto=false;taskController?.abort();controller?.stopProcessVideo();if(wasActive)await new Promise(resolve=>{const timer=setTimeout(()=>{drainTracking=null;resolve()},1200);drainTracking=()=>{clearTimeout(timer);resolve()}});cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;video?.remove();video=null;renderer?.dispose();renderer?.domElement.remove();renderer=null;anchors=[];current=-1;$('stage').hidden=true;$('controls').hidden=true;$('welcome').hidden=false;$('photo-preview').hidden=true;$('shutter').disabled=true}
+function capture(){if(!video||!renderer||!anchors.some(a=>a.visible&&a.children.length))return;const vw=video.videoWidth,vh=video.videoHeight,{width:w,height:h}=photoSize(vw,vh,innerWidth/innerHeight),scale=Math.max(w/vw,h/vh),sw=w/scale,sh=h/scale,canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');ctx.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,w,h);ctx.drawImage(renderer.domElement,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,w,h);canvas.toBlob(blob=>{if(blob)photos.setPhoto(blob)},'image/jpeg',.97)}
+$('start').onclick=start;$('close').onclick=()=>stop();$('switch').onclick=async()=>{if(busy)return;$('switch').disabled=true;try{await stop();facing=facing==='environment'?'user':'environment';await start()}finally{$('switch').disabled=false}};$('shutter').onclick=()=>pendingPhoto=true;$('size').oninput=adjust;$('turn').onclick=()=>{yaw+=Math.PI/4;adjust()};$('orientation').onclick=()=>{flat=!flat;$('orientation').textContent=flat?'圖卡：平放':'圖卡：直立';adjust()};$('brightness').oninput=()=>lights.update({brightness:Number($('brightness').value)});window.addEventListener('resize',layout);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){stop().then(()=>say('相機已暫停，請按開啟相機重新開始。'))}});window.addEventListener('pagehide',()=>stop());
