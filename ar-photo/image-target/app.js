@@ -15,6 +15,18 @@ let video,stream,renderer,scene,camera,controller,dimensions,post=[],anchors=[],
 let rebuildingGeometry=false;const poseFilters=records.map(()=>new PoseStability());
 const modelErrors=new Map(),models=new Map(),loadingModels=new Map(),lights=createPhotoLighting();let taskController,drainTracking=null;
 const say=text=>{$('status').textContent=text;$('welcome-status').textContent=text};
+const downloads=new Map();
+function updateCapture(){
+ const visible=anchors.map((a,index)=>a.visible&&a.children.length?records[index].label:null).filter(Boolean);
+ $('shutter').disabled=!visible.length;
+ if(visible.length)say('已辨識 '+visible.join('、')+'，可以一起拍照。');
+ return visible.length;
+}
+function modelProgress(index,loaded,total){
+ downloads.set(index,{loaded,total});
+ const entries=[...downloads.values()],known=entries.every(x=>x.total>0);
+ progress('角色下載（'+entries.length+' 個）',entries.reduce((n,x)=>n+x.loaded,0),known?entries.reduce((n,x)=>n+x.total,0):0);
+}
 function progress(label,loaded,total){$('loading').hidden=false;$('load-label').textContent=total?label+' '+Math.min(100,Math.floor(loaded/total*100))+'%':label;if(total)$('progress').value=loaded/total*100;else $('progress').removeAttribute('value')}
 function layout(){if(!renderer||!video?.videoWidth)return;const w=video.videoWidth,h=video.videoHeight;if(active&&(controller.inputWidth!==w||controller.inputHeight!==h)){rebuildGeometry();return}video.width=w;video.height=h;$('stage').dataset.videoGeometry=w+'x'+h;$('stage').dataset.trackingGeometry=controller.inputWidth+'x'+controller.inputHeight;const scale=Math.max(innerWidth/w,innerHeight/h),width=w*scale,height=h*scale;renderer.setSize(w,h,false);for(const el of [video,renderer.domElement])Object.assign(el.style,{width:width+'px',height:height+'px',left:(innerWidth-width)/2+'px',top:(innerHeight-height)/2+'px'});camera.projectionMatrix.fromArray(controller.getProjectionMatrix());camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()}
 const settings=readSettings();
@@ -38,16 +50,16 @@ syncControls();
 async function modelFor(index){
  if(models.has(index))return models.get(index);if(loadingModels.has(index))return loadingModels.get(index);
  const record=records[index],signal=taskController.signal;
- const task=(async()=>{const [data]=await downloadAssets([{url:record.glb,bytes:record.bytes}],{signal,onProgress:({loaded,total})=>progress('載入 '+record.label,loaded,total)});const loader=configureModelTextures(new GLTFLoader(),{android:/Android/i.test(navigator.userAgent)});const gltf=await loader.parseAsync(data,new URL(record.glb,location.href).href.replace(/[^/]*$/,''));signal.throwIfAborted();const character=gltf.scene,mixer=new T.AnimationMixer(character);for(const clip of gltf.animations)mixer.clipAction(clip).play();mixer.update(0);character.updateMatrixWorld(true);const box=new T.Box3().setFromObject(character,true),height=box.max.y-box.min.y;if(!Number.isFinite(height)||height<=0)throw Error('角色尺寸無效');const factor=1/height;character.scale.multiplyScalar(factor);character.position.set(-(box.min.x+box.max.x)/2*factor,-box.min.y*factor,-(box.min.z+box.max.z)/2*factor);const content=new T.Group();content.add(character);const result={content,mixer};models.set(index,result);adjust();return result})();
- loadingModels.set(index,task);try{return await task}finally{loadingModels.delete(index);if(!loadingModels.size)$('loading').hidden=true}
+ const task=(async()=>{const [data]=await downloadAssets([{url:record.glb,bytes:record.bytes}],{signal,onProgress:({loaded,total})=>modelProgress(index,loaded,total)});const loader=configureModelTextures(new GLTFLoader(),{android:/Android/i.test(navigator.userAgent)});const gltf=await loader.parseAsync(data,new URL(record.glb,location.href).href.replace(/[^/]*$/,''));signal.throwIfAborted();const character=gltf.scene,mixer=new T.AnimationMixer(character);for(const clip of gltf.animations)mixer.clipAction(clip).play();mixer.update(0);character.updateMatrixWorld(true);const box=new T.Box3().setFromObject(character,true),height=box.max.y-box.min.y;if(!Number.isFinite(height)||height<=0)throw Error('角色尺寸無效');const factor=1/height;character.scale.multiplyScalar(factor);character.position.set(-(box.min.x+box.max.x)/2*factor,-box.min.y*factor,-(box.min.z+box.max.z)/2*factor);const content=new T.Group();content.add(character);const result={content,mixer};models.set(index,result);adjust();return result})();
+ loadingModels.set(index,task);try{return await task}finally{loadingModels.delete(index);if(!loadingModels.size){$('loading').hidden=true;downloads.clear()}}
 }
 function tracked(data,ticket){
  if(ticket!==epoch||!active||rebuildingGeometry||data.type!=='updateMatrix')return;
  const {targetIndex:index,worldMatrix}=data,anchor=anchors[index];if(!anchor)return;if(!worldMatrix)poseFilters[index].reset();const pose=worldMatrix?poseFilters[index].update(worldMatrix):null;anchor.visible=!!pose;
- if(!pose){if(worldMatrix)say('正在確認圖卡方向，請短暫停穩。');if(current===index)current=-1;$('shutter').disabled=!anchors.some(a=>a.visible&&a.children.length);if(!worldMatrix&&!anchors.some(a=>a.visible))say('圖卡離開畫面，請重新對準圖卡。');return}
+ if(!pose){if(worldMatrix)say('正在確認圖卡方向，請短暫停穩。');if(current===index)current=-1;updateCapture();if(!worldMatrix&&!anchors.some(a=>a.visible))say('圖卡離開畫面，請重新對準圖卡。');return}
  anchor.matrix.copy(pose).multiply(post[index]);anchor.matrixWorldNeedsUpdate=true;current=index;
- if(models.has(index)){const model=models.get(index);if(model.content.parent!==anchor)anchor.add(model.content);$('shutter').disabled=false;say('已辨識 '+records[index].label+'，可以拍照。')}
- else if(!loadingModels.has(index)&&(modelErrors.get(index)||0)<performance.now())modelFor(index).then(model=>{if(ticket!==epoch||!active)return;anchor.add(model.content);$('shutter').disabled=!anchor.visible;if(anchor.visible)say('已辨識 '+records[index].label+'，可以拍照。')}).catch(error=>{if(ticket!==epoch)return;modelErrors.set(index,performance.now()+5000);say('角色載入失敗：'+error.message);$('shutter').disabled=true});
+ if(models.has(index)){const model=models.get(index);if(model.content.parent!==anchor)anchor.add(model.content);updateCapture()}
+ else if(!loadingModels.has(index)&&(modelErrors.get(index)||0)<performance.now())modelFor(index).then(model=>{if(ticket!==epoch||!active)return;anchor.add(model.content);updateCapture()}).catch(error=>{if(ticket!==epoch)return;modelErrors.set(index,performance.now()+5000);if(!updateCapture())say('角色載入失敗：'+error.message)});
 }
 function connectTracking(ticket,owned){owned.onUpdate=data=>{if(data.type==='processDone'&&drainTracking){const done=drainTracking;drainTracking=null;setTimeout(done,50)}if(owned===controller)tracked(data,ticket)}}
 async function drain(){controller?.stopProcessVideo();await new Promise(resolve=>{const timer=setTimeout(()=>{drainTracking=null;resolve()},1200);drainTracking=()=>{clearTimeout(timer);resolve()}})}
@@ -57,7 +69,7 @@ async function rebuildGeometry(){
  rebuildingGeometry=true;for(const filter of poseFilters)filter.reset();const ticket=epoch;pendingPhoto=false;$('shutter').disabled=true;for(const a of anchors)a.visible=false;current=-1;say('相機方向已改變，正在重新校正圖卡…');
  try{
   await drain();if(ticket!==epoch||!active)return;controller.dispose();controller.worker?.terminate();const {Controller}=await controllerModule;if(ticket!==epoch||!active)return;
-  video.width=w;video.height=h;controller=new Controller({inputWidth:w,inputHeight:h,maxTrack:1,warmupTolerance:3,missTolerance:4});({dimensions}=controller.addImageTargetsFromBuffer(await targets));
+  video.width=w;video.height=h;controller=new Controller({inputWidth:w,inputHeight:h,maxTrack:records.length,warmupTolerance:3,missTolerance:4});({dimensions}=controller.addImageTargetsFromBuffer(await targets));
   post=dimensions.map(([mw,mh])=>new T.Matrix4().compose(new T.Vector3(mw/2,mh/2,0),new T.Quaternion(),new T.Vector3(mw,mw,mw)));
   layout();await controller.dummyRun(video);if(ticket!==epoch||!active)return;connectTracking(ticket,controller);rebuildingGeometry=false;controller.processVideo(video);say('已重新校正，請重新對準完整圖卡。');
  }catch(error){await stop();say('相機方向校正失敗，請重新開啟相機：'+error.message)}finally{rebuildingGeometry=false}
@@ -69,7 +81,7 @@ async function start(){
   video=document.createElement('video');video.muted=true;video.autoplay=true;video.playsInline=true;video.srcObject=stream;video.addEventListener('resize',()=>{if(active)rebuildGeometry()});$('stage').append(video);await video.play();if(!video.videoWidth)await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=reject});video.width=video.videoWidth;video.height=video.videoHeight;
   $('welcome').hidden=true;$('stage').hidden=false;$('controls').hidden=false;say('相機已開啟，正在準備圖片辨識…');
   controllerModule ||= import('../vendor/mindar/mindar-image.prod.js');targets ||= fetch('./assets/cards.mind').then(r=>{if(!r.ok)throw Error('圖卡辨識檔案載入失敗');return r.arrayBuffer()});const [{Controller},bytes]=await Promise.all([controllerModule,targets]);if(ticket!==epoch)return;
-  if(!controller||controller.inputWidth!==video.videoWidth||controller.inputHeight!==video.videoHeight){controller?.dispose();controller?.worker?.terminate();controller=new Controller({inputWidth:video.videoWidth,inputHeight:video.videoHeight,maxTrack:1,warmupTolerance:3,missTolerance:4});({dimensions}=controller.addImageTargetsFromBuffer(bytes))}
+  if(!controller||controller.inputWidth!==video.videoWidth||controller.inputHeight!==video.videoHeight){controller?.dispose();controller?.worker?.terminate();controller=new Controller({inputWidth:video.videoWidth,inputHeight:video.videoHeight,maxTrack:records.length,warmupTolerance:3,missTolerance:4});({dimensions}=controller.addImageTargetsFromBuffer(bytes))}
   scene=new T.Scene();camera=new T.PerspectiveCamera();scene.add(lights.ambient,lights.sun);anchors=records.map(()=>{const a=new T.Group();a.visible=false;a.matrixAutoUpdate=false;scene.add(a);return a});post=dimensions.map(([w,h])=>new T.Matrix4().compose(new T.Vector3(w/2,h/2,0),new T.Quaternion(),new T.Vector3(w,w,w)));
   renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);$('stage').append(renderer.domElement);layout();say('正在準備辨識運算…');await controller.dummyRun(video);if(ticket!==epoch)return;active=true;connectTracking(ticket,controller);controller.processVideo(video);say('對準任一角色圖卡，不需要掃地板。');last=performance.now();
   const render=time=>{if(ticket!==epoch||!active)return;if(video.videoWidth!==controller.inputWidth||video.videoHeight!==controller.inputHeight)rebuildGeometry();const dt=Math.min((time-last)/1000,.05);last=time;for(const [index,model] of models){model.mixer.update(dt);applyModel(model,index)}renderer.render(scene,camera);if(pendingPhoto){pendingPhoto=false;capture()}raf=requestAnimationFrame(render)};raf=requestAnimationFrame(render);
