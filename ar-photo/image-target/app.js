@@ -1,4 +1,5 @@
-import {PoseStability,faceCamera} from './pose-stability.js';
+import {PoseStability,faceCamera} from './pose-stability.js?v=4.2.2';
+import {readSettings,saveSettings,normalizeDegrees} from './control-settings.js?v=4.2.2';
 if('serviceWorker'in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{});
 import * as T from 'three';
 import {GLTFLoader} from '../kiosk/vendor/GLTFLoader.js';
@@ -16,7 +17,24 @@ const modelErrors=new Map(),models=new Map(),loadingModels=new Map(),lights=crea
 const say=text=>{$('status').textContent=text;$('welcome-status').textContent=text};
 function progress(label,loaded,total){$('loading').hidden=false;$('load-label').textContent=total?label+' '+Math.min(100,Math.floor(loaded/total*100))+'%':label;if(total)$('progress').value=loaded/total*100;else $('progress').removeAttribute('value')}
 function layout(){if(!renderer||!video?.videoWidth)return;const w=video.videoWidth,h=video.videoHeight;if(active&&(controller.inputWidth!==w||controller.inputHeight!==h)){rebuildGeometry();return}video.width=w;video.height=h;$('stage').dataset.videoGeometry=w+'x'+h;$('stage').dataset.trackingGeometry=controller.inputWidth+'x'+controller.inputHeight;const scale=Math.max(innerWidth/w,innerHeight/h),width=w*scale,height=h*scale;renderer.setSize(w,h,false);for(const el of [video,renderer.domElement])Object.assign(el.style,{width:width+'px',height:height+'px',left:(innerWidth-width)/2+'px',top:(innerHeight-height)/2+'px'});camera.projectionMatrix.fromArray(controller.getProjectionMatrix());camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()}
-function adjust(){for(const model of models.values()){model.content.scale.setScalar(Number($('size').value)/100);model.content.rotation.set(flat?Math.PI/2:0,yaw,0)}}
+const settings=readSettings();
+function syncControls(){
+ yaw=settings.degrees*Math.PI/180;flat=settings.flat;
+ $('rotation').value=settings.degrees;$('rotation-value').textContent=settings.degrees+'°';
+ $('size').value=settings.size;$('face-camera').checked=settings.faceCamera;
+ $('brightness').value=settings.brightness;
+ $('orientation').textContent=flat?'圖卡：平放':'圖卡：直立';
+ $('orientation').disabled=settings.faceCamera;
+ lights.update({brightness:settings.brightness});
+}
+function applyModel(model,index){
+ model.content.scale.setScalar(settings.size/100);
+ if(settings.faceCamera&&anchors[index])faceCamera(model.content,anchors[index],{offset:yaw});
+ else model.content.rotation.set(flat?Math.PI/2:0,yaw,0);
+}
+function adjust(){for(const [index,model]of models)applyModel(model,index)}
+function changeSettings(next){Object.assign(settings,next);syncControls();adjust();saveSettings(settings)}
+syncControls();
 async function modelFor(index){
  if(models.has(index))return models.get(index);if(loadingModels.has(index))return loadingModels.get(index);
  const record=records[index],signal=taskController.signal;
@@ -54,9 +72,18 @@ async function start(){
   if(!controller||controller.inputWidth!==video.videoWidth||controller.inputHeight!==video.videoHeight){controller?.dispose();controller?.worker?.terminate();controller=new Controller({inputWidth:video.videoWidth,inputHeight:video.videoHeight,maxTrack:1,warmupTolerance:3,missTolerance:4});({dimensions}=controller.addImageTargetsFromBuffer(bytes))}
   scene=new T.Scene();camera=new T.PerspectiveCamera();scene.add(lights.ambient,lights.sun);anchors=records.map(()=>{const a=new T.Group();a.visible=false;a.matrixAutoUpdate=false;scene.add(a);return a});post=dimensions.map(([w,h])=>new T.Matrix4().compose(new T.Vector3(w/2,h/2,0),new T.Quaternion(),new T.Vector3(w,w,w)));
   renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);$('stage').append(renderer.domElement);layout();say('正在準備辨識運算…');await controller.dummyRun(video);if(ticket!==epoch)return;active=true;connectTracking(ticket,controller);controller.processVideo(video);say('對準任一角色圖卡，不需要掃地板。');last=performance.now();
-  const render=time=>{if(ticket!==epoch||!active)return;if(video.videoWidth!==controller.inputWidth||video.videoHeight!==controller.inputHeight)rebuildGeometry();const dt=Math.min((time-last)/1000,.05);last=time;for(const [index,model] of models){model.mixer.update(dt);if($('face-camera').checked&&anchors[index]?.visible)faceCamera(model.content,anchors[index],{flat,offset:yaw})}renderer.render(scene,camera);if(pendingPhoto){pendingPhoto=false;capture()}raf=requestAnimationFrame(render)};raf=requestAnimationFrame(render);
+  const render=time=>{if(ticket!==epoch||!active)return;if(video.videoWidth!==controller.inputWidth||video.videoHeight!==controller.inputHeight)rebuildGeometry();const dt=Math.min((time-last)/1000,.05);last=time;for(const [index,model] of models){model.mixer.update(dt);applyModel(model,index)}renderer.render(scene,camera);if(pendingPhoto){pendingPhoto=false;capture()}raf=requestAnimationFrame(render)};raf=requestAnimationFrame(render);
  }catch(error){await stop();say('無法啟動：'+(error.message||error));}finally{busy=false;$('start').disabled=false}
 }
 async function stop(){const wasActive=active;epoch++;active=false;pendingPhoto=false;taskController?.abort();if(wasActive)await drain();else controller?.stopProcessVideo();cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;video?.remove();video=null;renderer?.dispose();renderer?.domElement.remove();renderer=null;anchors=[];current=-1;$('stage').hidden=true;$('controls').hidden=true;$('welcome').hidden=false;$('photo-preview').hidden=true;$('shutter').disabled=true}
 function capture(){if(rebuildingGeometry||!video||!renderer||!anchors.some(a=>a.visible&&a.children.length))return;const vw=video.videoWidth,vh=video.videoHeight,{width:w,height:h}=photoSize(vw,vh,innerWidth/innerHeight),scale=Math.max(w/vw,h/vh),sw=w/scale,sh=h/scale,canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');ctx.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,w,h);ctx.drawImage(renderer.domElement,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,w,h);canvas.toBlob(blob=>{if(blob)photos.setPhoto(blob)},'image/jpeg',.97)}
-$('start').onclick=start;$('close').onclick=()=>stop();$('switch').onclick=async()=>{if(busy)return;$('switch').disabled=true;try{await stop();facing=facing==='environment'?'user':'environment';await start()}finally{$('switch').disabled=false}};$('shutter').onclick=()=>pendingPhoto=true;$('size').oninput=adjust;$('turn').onclick=()=>{$('face-camera').checked=false;yaw+=Math.PI/4;adjust()};$('face-camera').onchange=()=>{yaw=0;adjust()};$('orientation').onclick=()=>{flat=!flat;$('orientation').textContent=flat?'圖卡：平放':'圖卡：直立';adjust()};$('brightness').oninput=()=>lights.update({brightness:Number($('brightness').value)});window.addEventListener('resize',layout);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){stop().then(()=>say('相機已暫停，請按開啟相機重新開始。'))}});window.addEventListener('pagehide',()=>stop());
+$('start').onclick=start;$('close').onclick=()=>stop();$('switch').onclick=async()=>{if(busy)return;$('switch').disabled=true;try{await stop();facing=facing==='environment'?'user':'environment';await start()}finally{$('switch').disabled=false}};
+$('shutter').onclick=()=>pendingPhoto=true;
+$('size').oninput=()=>changeSettings({size:Number($('size').value)});
+$('rotation').oninput=()=>changeSettings({degrees:normalizeDegrees(Number($('rotation').value))});
+$('turn').onclick=()=>changeSettings({degrees:normalizeDegrees(settings.degrees+45)});
+$('turn-left').onclick=()=>changeSettings({degrees:normalizeDegrees(settings.degrees-45)});
+$('face-camera').onchange=()=>changeSettings({faceCamera:$('face-camera').checked});
+$('orientation').onclick=()=>changeSettings({flat:!settings.flat});
+$('brightness').oninput=()=>changeSettings({brightness:Number($('brightness').value)});
+window.addEventListener('resize',layout);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){stop().then(()=>say('相機已暫停，請按開啟相機重新開始。'))}});window.addEventListener('pagehide',()=>stop());

@@ -15,6 +15,10 @@ export class PoseStability{
  }
 }
 export function faceCamera(content,anchor,{flat=false,offset=0}={}){
- anchor.updateMatrixWorld(true);const localCamera=new T.Vector3().applyMatrix4(anchor.matrixWorld.clone().invert());if(flat)localCamera.applyAxisAngle(new T.Vector3(1,0,0),-Math.PI/2);
- content.rotation.set(flat?Math.PI/2:0,0,0);content.rotateY(Math.atan2(localCamera.x,localCamera.z)+offset);
+ // Camera-space scene: cancel the complete tracked card rotation, including tilt/roll.
+ // Position still follows the target; the user yaw is the sole heading offset.
+ anchor.updateWorldMatrix(true,false);
+ const trackedRotation=anchor.getWorldQuaternion(new T.Quaternion());
+ const desired=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),offset);
+ content.quaternion.copy(trackedRotation.invert().multiply(desired));
 }
