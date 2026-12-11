@@ -4,49 +4,49 @@
     "id": "Bud",
     "label": "Bud",
     "image": "assets/Bud.jpeg",
-    "glb": "assets/01_Bud.glb",
-    "bytes": 2022488,
-    "usdz": "assets/01_Bud.usdz",
-    "animation": "01_Bud_Idle_3s"
+    "glb": "assets/Bud_v2.glb",
+    "bytes": 5875008,
+    "usdz": "assets/Bud_v2.usdz",
+    "animation": "Bud_v2_Idle_3s"
   },
   {
     "index": 1,
     "id": "Chip",
     "label": "Chip",
     "image": "assets/Chip.jpeg",
-    "glb": "assets/02_Chip.glb",
-    "bytes": 2586584,
-    "usdz": "assets/02_Chip.usdz",
-    "animation": "02_Chip_Idle_3s"
+    "glb": "assets/Chip_v2.glb",
+    "bytes": 4981000,
+    "usdz": "assets/Chip_v2.usdz",
+    "animation": "Chip_v2_Idle_3s"
   },
   {
     "index": 2,
     "id": "Dodo",
     "label": "Dodo",
     "image": "assets/Dodo.jpeg",
-    "glb": "assets/Dodo_v2.glb",
-    "bytes": 4970440,
-    "usdz": "assets/Dodo_v2.usdz",
-    "animation": "Dodo_v2_Idle_3s"
+    "glb": "assets/Dodo_v2_1.glb",
+    "bytes": 4874004,
+    "usdz": "assets/Dodo_v2_1.usdz",
+    "animation": "Dodo_v2_1_Idle_3s"
   },
   {
     "index": 3,
     "id": "Moss",
     "label": "Moss",
     "image": "assets/Moss.jpeg",
-    "glb": "assets/04_Moss.glb",
-    "bytes": 2401376,
-    "usdz": "assets/04_Moss.usdz",
-    "animation": "04_Moss_Idle_3s"
+    "glb": "assets/Moss_v2.glb",
+    "bytes": 5124892,
+    "usdz": "assets/Moss_v2.usdz",
+    "animation": "Moss_v2_Idle_3s"
   },
   {
     "index": 4,
     "id": "Professor_Leaf",
     "label": "Professor Leaf",
     "image": "assets/Professor_Leaf.jpeg",
-    "glb": "assets/05_Professor_Leaf.glb",
-    "bytes": 2709888,
-    "usdz": "assets/05_Professor_Leaf.usdz",
-    "animation": "05_Professor_Leaf_Idle_3s"
+    "glb": "assets/Professor_Leaf_v2.glb",
+    "bytes": 4685436,
+    "usdz": "assets/Professor_Leaf_v2.usdz",
+    "animation": "Professor_Leaf_v2_Idle_3s"
   }
 ]
