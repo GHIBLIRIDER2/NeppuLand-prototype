@@ -10,3 +10,11 @@
 .bottom label:has(input[type=checkbox]){display:flex;align-items:center;text-align:left}
 #shutter{position:sticky;bottom:0;z-index:3;min-height:48px;box-shadow:0 0 0 8px #101b19ef;margin:12px auto 4px}
 @media(max-height:500px){.bottom{max-height:70%}.bottom #status{margin:4px}}
+
+#photo-preview.kiosk-delivery{justify-content:flex-start;display:block;text-align:center}
+#photo-preview.kiosk-delivery #photo-image{max-height:34dvh;margin:0 auto;display:block}
+#photo-preview.kiosk-delivery>div{justify-content:center}
+#photo-delivery{width:100%;max-width:620px;margin:12px auto!important;display:block!important}
+#photo-delivery:empty{display:none!important}
+#photo-delivery section{width:100%}
+#photo-delivery a,#photo-delivery button{display:inline-block;margin:10px}

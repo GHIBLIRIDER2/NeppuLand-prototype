@@ -1,3 +1,4 @@
+import {deliverPhoto,clearDelivery} from '../kiosk/photo-delivery.js?v=4.3.1';
 import {PoseStability,faceCamera} from './pose-stability.js?v=4.2.2';
 import {readSettings,saveSettings,normalizeDegrees} from './control-settings.js?v=4.2.2';
 if('serviceWorker'in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{});
@@ -87,8 +88,8 @@ async function start(){
   const render=time=>{if(ticket!==epoch||!active)return;if(video.videoWidth!==controller.inputWidth||video.videoHeight!==controller.inputHeight)rebuildGeometry();const dt=Math.min((time-last)/1000,.05);last=time;for(const [index,model] of models){model.mixer.update(dt);applyModel(model,index)}renderer.render(scene,camera);if(pendingPhoto){pendingPhoto=false;capture()}raf=requestAnimationFrame(render)};raf=requestAnimationFrame(render);
  }catch(error){await stop();say('無法啟動：'+(error.message||error));}finally{busy=false;$('start').disabled=false}
 }
-async function stop(){const wasActive=active;epoch++;active=false;pendingPhoto=false;taskController?.abort();if(wasActive)await drain();else controller?.stopProcessVideo();cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;video?.remove();video=null;renderer?.dispose();renderer?.domElement.remove();renderer=null;anchors=[];current=-1;$('stage').hidden=true;$('controls').hidden=true;$('welcome').hidden=false;$('photo-preview').hidden=true;$('shutter').disabled=true}
-function capture(){if(rebuildingGeometry||!video||!renderer||!anchors.some(a=>a.visible&&a.children.length))return;const vw=video.videoWidth,vh=video.videoHeight,{width:w,height:h}=photoSize(vw,vh,innerWidth/innerHeight),scale=Math.max(w/vw,h/vh),sw=w/scale,sh=h/scale,canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');ctx.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,w,h);ctx.drawImage(renderer.domElement,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,w,h);canvas.toBlob(blob=>{if(blob)photos.setPhoto(blob)},'image/jpeg',.97)}
+async function stop(){clearDelivery();const wasActive=active;epoch++;active=false;pendingPhoto=false;taskController?.abort();if(wasActive)await drain();else controller?.stopProcessVideo();cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;video?.remove();video=null;renderer?.dispose();renderer?.domElement.remove();renderer=null;anchors=[];current=-1;$('stage').hidden=true;$('controls').hidden=true;$('welcome').hidden=false;$('photo-preview').hidden=true;$('shutter').disabled=true}
+function capture(){if(rebuildingGeometry||!video||!renderer||!anchors.some(a=>a.visible&&a.children.length))return;const vw=video.videoWidth,vh=video.videoHeight,{width:w,height:h}=photoSize(vw,vh,innerWidth/innerHeight),scale=Math.max(w/vw,h/vh),sw=w/scale,sh=h/scale,canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');ctx.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,w,h);ctx.drawImage(renderer.domElement,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,w,h);canvas.toBlob(blob=>{if(blob){photos.setPhoto(blob);deliverPhoto(blob,'photo-delivery')}},'image/jpeg',.97)}
 $('start').onclick=start;$('close').onclick=()=>stop();$('switch').onclick=async()=>{if(busy)return;$('switch').disabled=true;try{await stop();facing=facing==='environment'?'user':'environment';await start()}finally{$('switch').disabled=false}};
 $('shutter').onclick=()=>pendingPhoto=true;
 $('size').oninput=()=>changeSettings({size:Number($('size').value)});
@@ -109,3 +110,9 @@ fitControlViewport();
 window.visualViewport?.addEventListener('resize',fitControlViewport);
 window.visualViewport?.addEventListener('scroll',fitControlViewport);
 window.addEventListener('resize',fitControlViewport);
+
+$('retake').addEventListener('click',clearDelivery);
+if(new URLSearchParams(location.search).get('delivery')==='1'){
+ $('photo-preview').classList.add('kiosk-delivery');
+ $('welcome-status').textContent='機台領照片模式：合照會保存於本機並上傳 Google Drive，保留七天。';
+}

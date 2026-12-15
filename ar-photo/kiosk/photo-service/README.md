@@ -40,3 +40,12 @@
 
 GitHub 可存放這些程式，但 **GitHub Pages 不會執行本機 Python 或 Apps Script**；單純 push 不會啟用上傳服務。不要把照片、config.json、密鑰或憑證放入網站。QR 套件為 qrcode 8.2 BSD，授權見 vendor/QRCODE-LICENSE.txt。
 
+
+
+## Image Target 機台領照片（v4.3.1）
+
+沿用本服務與原 Google 設定，開啟 http://127.0.0.1:8770/image-target/?delivery=1 。用 Camo／webcam 掃圖卡，按拍照後，預覽頁先本機保存，再上傳 Drive，成功後顯示 QR。重拍或關閉會清掉上一位的 QR，不會刪除尚未到期的存檔。
+
+不帶 delivery=1 的 Image Target 頁維持裝置內拍照下載，不會啟用上傳。GitHub Pages 不能執行機台照片服務；測試時使用上述本機網址。保留期限和清理排程沿用七天；本機關機、Google 排程延遲與失敗補刪限制同上。
+
+本次驗證使用模擬雲端回應檢查照片流程與 QR 顯示；未代替實體 Camo 掃卡、真實 Drive 上傳及手機下載驗收。
