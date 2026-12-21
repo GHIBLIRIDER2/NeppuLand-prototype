@@ -1,5 +1,5 @@
 import {InteractionColors} from './interaction-colors.js?v=4.3.3';
-import {CardInteractions} from './card-interactions.js?v=4.3.3';
+import {CardInteractions} from './card-interactions.js?v=4.3.5';
 import {deliverPhoto,clearDelivery} from '../kiosk/photo-delivery.js?v=4.3.1';
 import {PoseStability,faceCamera} from './pose-stability.js?v=4.2.2';
 import {readSettings,saveSettings,normalizeDegrees} from './control-settings.js?v=4.2.2';
@@ -19,16 +19,19 @@ let rebuildingGeometry=false;const poseFilters=records.map(()=>new PoseStability
 const modelErrors=new Map(),models=new Map(),loadingModels=new Map(),lights=createPhotoLighting();let taskController,drainTracking=null;
 const say=text=>{$('status').textContent=text;$('welcome-status').textContent=text};
 const interactions=new CardInteractions({untilSeparated:true});
+const poseUpdatedAt=records.map(()=>-Infinity);
 let interactionVisual=null;
 function updateInteraction(time){
  const cards=[];
  if(!rebuildingGeometry&&$('interaction-enabled').checked){
   for(let index=0;index<anchors.length;index++){
    const anchor=anchors[index],model=models.get(index);
-   if(!anchor.visible||!model||model.content.parent!==anchor)continue;
+   if(!anchor.visible||!model||model.content.parent!==anchor||time-poseUpdatedAt[index]>350)continue;
    anchor.updateWorldMatrix(true,false);
    const position=anchor.getWorldPosition(new T.Vector3()),scale=anchor.getWorldScale(new T.Vector3());
-   cards.push({id:index,x:position.x,y:position.y,z:position.z,width:Math.abs(scale.x)});
+   model.content.updateWorldMatrix(true,false);
+   const collisionSphere=model.collider.clone().applyMatrix4(model.content.matrixWorld);
+   cards.push({id:index,x:position.x,y:position.y,z:position.z,width:Math.abs(scale.x),sphere:{x:collisionSphere.center.x,y:collisionSphere.center.y,z:collisionSphere.center.z,radius:collisionSphere.radius}});
   }
  }
  const result=interactions.update(cards,time);
@@ -81,14 +84,15 @@ syncControls();
 async function modelFor(index){
  if(models.has(index))return models.get(index);if(loadingModels.has(index))return loadingModels.get(index);
  const record=records[index],signal=taskController.signal;
- const task=(async()=>{const [data]=await downloadAssets([{url:record.glb,bytes:record.bytes}],{signal,onProgress:({loaded,total})=>modelProgress(index,loaded,total)});const loader=configureModelTextures(new GLTFLoader(),{android:/Android/i.test(navigator.userAgent)});const gltf=await loader.parseAsync(data,new URL(record.glb,location.href).href.replace(/[^/]*$/,''));signal.throwIfAborted();const character=gltf.scene,mixer=new T.AnimationMixer(character);const actions=gltf.animations.map(clip=>mixer.clipAction(clip));for(const action of actions)action.play();mixer.update(0);character.updateMatrixWorld(true);const box=new T.Box3().setFromObject(character,true),height=box.max.y-box.min.y;if(!Number.isFinite(height)||height<=0)throw Error('角色尺寸無效');const factor=1/height;character.scale.multiplyScalar(factor);character.position.set(-(box.min.x+box.max.x)/2*factor,-box.min.y*factor,-(box.min.z+box.max.z)/2*factor);const content=new T.Group();content.add(character);const ring=new T.Mesh(new T.RingGeometry(.35,.43,48),new T.MeshBasicMaterial({color:0xd1fa9a,transparent:true,opacity:.8,side:T.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.015;ring.visible=false;content.add(ring);const colors=new InteractionColors(character);const result={content,mixer,actions,ring,colors};models.set(index,result);adjust();return result})();
+ const task=(async()=>{const [data]=await downloadAssets([{url:record.glb,bytes:record.bytes}],{signal,onProgress:({loaded,total})=>modelProgress(index,loaded,total)});const loader=configureModelTextures(new GLTFLoader(),{android:/Android/i.test(navigator.userAgent)});const gltf=await loader.parseAsync(data,new URL(record.glb,location.href).href.replace(/[^/]*$/,''));signal.throwIfAborted();const character=gltf.scene,mixer=new T.AnimationMixer(character);const actions=gltf.animations.map(clip=>mixer.clipAction(clip));for(const action of actions)action.play();mixer.update(0);character.updateMatrixWorld(true);const box=new T.Box3().setFromObject(character,true),height=box.max.y-box.min.y;if(!Number.isFinite(height)||height<=0)throw Error('角色尺寸無效');const factor=1/height;character.scale.multiplyScalar(factor);character.position.set(-(box.min.x+box.max.x)/2*factor,-box.min.y*factor,-(box.min.z+box.max.z)/2*factor);const content=new T.Group();content.add(character);const ring=new T.Mesh(new T.RingGeometry(.35,.43,48),new T.MeshBasicMaterial({color:0xd1fa9a,transparent:true,opacity:.8,side:T.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.015;ring.visible=false;content.add(ring);const colors=new InteractionColors(character);// Fixed envelope of the initial animated pose, before visual pulse. Avoid noisy per-frame skinned bounds.
+const collider=new T.Sphere(new T.Vector3(0,.5,0),box.getSize(new T.Vector3()).length()*factor*.5);const result={content,mixer,actions,ring,colors,collider};models.set(index,result);adjust();return result})();
  loadingModels.set(index,task);try{return await task}finally{loadingModels.delete(index);if(!loadingModels.size){$('loading').hidden=true;downloads.clear()}}
 }
 function tracked(data,ticket){
  if(ticket!==epoch||!active||rebuildingGeometry||data.type!=='updateMatrix')return;
  const {targetIndex:index,worldMatrix}=data,anchor=anchors[index];if(!anchor)return;if(!worldMatrix)poseFilters[index].reset();const pose=worldMatrix?poseFilters[index].update(worldMatrix):null;anchor.visible=!!pose;
  if(!pose){if(worldMatrix)say('正在確認圖卡方向，請短暫停穩。');if(current===index)current=-1;updateCapture();if(!worldMatrix&&!anchors.some(a=>a.visible))say('圖卡離開畫面，請重新對準圖卡。');return}
- anchor.matrix.copy(pose).multiply(post[index]);anchor.matrixWorldNeedsUpdate=true;current=index;
+ poseUpdatedAt[index]=performance.now();anchor.matrix.copy(pose).multiply(post[index]);anchor.matrixWorldNeedsUpdate=true;current=index;
  if(models.has(index)){const model=models.get(index);if(model.content.parent!==anchor)anchor.add(model.content);updateCapture()}
  else if(!loadingModels.has(index)&&(modelErrors.get(index)||0)<performance.now())modelFor(index).then(model=>{if(ticket!==epoch||!active)return;anchor.add(model.content);updateCapture()}).catch(error=>{if(ticket!==epoch)return;modelErrors.set(index,performance.now()+5000);if(!updateCapture())say('角色載入失敗：'+error.message)});
 }
