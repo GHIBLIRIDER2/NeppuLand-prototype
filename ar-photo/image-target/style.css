@@ -18,3 +18,5 @@
 #photo-delivery:empty{display:none!important}
 #photo-delivery section{width:100%}
 #photo-delivery a,#photo-delivery button{display:inline-block;margin:10px}
+
+.interaction-controls{pointer-events:auto;max-width:500px;margin:8px auto;padding:8px 12px;border-radius:12px;background:#10251cdd}.interaction-controls p{font-size:14px;margin:4px}.interacting{color:#d1fa9a;font-weight:700}

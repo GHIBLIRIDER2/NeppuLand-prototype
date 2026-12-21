@@ -1,3 +1,4 @@
+import {CardInteractions} from './card-interactions.js?v=4.3.2';
 import {deliverPhoto,clearDelivery} from '../kiosk/photo-delivery.js?v=4.3.1';
 import {PoseStability,faceCamera} from './pose-stability.js?v=4.2.2';
 import {readSettings,saveSettings,normalizeDegrees} from './control-settings.js?v=4.2.2';
@@ -16,6 +17,33 @@ let video,stream,renderer,scene,camera,controller,dimensions,post=[],anchors=[],
 let rebuildingGeometry=false;const poseFilters=records.map(()=>new PoseStability());
 const modelErrors=new Map(),models=new Map(),loadingModels=new Map(),lights=createPhotoLighting();let taskController,drainTracking=null;
 const say=text=>{$('status').textContent=text;$('welcome-status').textContent=text};
+const interactions=new CardInteractions();
+let interactionVisual=null;
+function updateInteraction(time){
+ const cards=[];
+ if(!rebuildingGeometry&&$('interaction-enabled').checked){
+  for(let index=0;index<anchors.length;index++){
+   const anchor=anchors[index],model=models.get(index);
+   if(!anchor.visible||!model||model.content.parent!==anchor)continue;
+   anchor.updateWorldMatrix(true,false);
+   const position=anchor.getWorldPosition(new T.Vector3()),scale=anchor.getWorldScale(new T.Vector3());
+   cards.push({id:index,x:position.x,y:position.y,z:position.z,width:Math.abs(scale.x)});
+  }
+ }
+ const result=interactions.update(cards,time);
+ if(result.trigger){
+  for(const id of result.trigger.ids){const model=models.get(id);for(const action of model.actions)action.reset().play()}
+ }
+ interactionVisual=result.active;
+ const note=$('interaction-status');
+ note.textContent=result.active?result.active.ids.map(id=>records[id].label).join(' ＋ ')+'：互動！同步播放現有動畫':!$('interaction-enabled').checked?'靠近互動已關閉':cards.length<2?'靠近互動：請同時對準兩張不同圖卡':'兩張圖卡靠近並停穩，即可觸發；再次互動需先分開。';
+ note.classList.toggle('interacting',!!result.active);
+ for(const [index,model]of models){
+  const highlighted=!!result.active?.ids.includes(index);
+  model.ring.visible=highlighted;
+  if(highlighted){const t=(time-result.active.started)/1000;model.content.scale.multiplyScalar(1+.06*Math.sin(t*Math.PI*4));model.ring.material.opacity=.55+.35*Math.sin(t*Math.PI*4)}
+ }
+}
 const downloads=new Map();
 function updateCapture(){
  const visible=anchors.map((a,index)=>a.visible&&a.children.length?records[index].label:null).filter(Boolean);
@@ -51,7 +79,7 @@ syncControls();
 async function modelFor(index){
  if(models.has(index))return models.get(index);if(loadingModels.has(index))return loadingModels.get(index);
  const record=records[index],signal=taskController.signal;
- const task=(async()=>{const [data]=await downloadAssets([{url:record.glb,bytes:record.bytes}],{signal,onProgress:({loaded,total})=>modelProgress(index,loaded,total)});const loader=configureModelTextures(new GLTFLoader(),{android:/Android/i.test(navigator.userAgent)});const gltf=await loader.parseAsync(data,new URL(record.glb,location.href).href.replace(/[^/]*$/,''));signal.throwIfAborted();const character=gltf.scene,mixer=new T.AnimationMixer(character);for(const clip of gltf.animations)mixer.clipAction(clip).play();mixer.update(0);character.updateMatrixWorld(true);const box=new T.Box3().setFromObject(character,true),height=box.max.y-box.min.y;if(!Number.isFinite(height)||height<=0)throw Error('角色尺寸無效');const factor=1/height;character.scale.multiplyScalar(factor);character.position.set(-(box.min.x+box.max.x)/2*factor,-box.min.y*factor,-(box.min.z+box.max.z)/2*factor);const content=new T.Group();content.add(character);const result={content,mixer};models.set(index,result);adjust();return result})();
+ const task=(async()=>{const [data]=await downloadAssets([{url:record.glb,bytes:record.bytes}],{signal,onProgress:({loaded,total})=>modelProgress(index,loaded,total)});const loader=configureModelTextures(new GLTFLoader(),{android:/Android/i.test(navigator.userAgent)});const gltf=await loader.parseAsync(data,new URL(record.glb,location.href).href.replace(/[^/]*$/,''));signal.throwIfAborted();const character=gltf.scene,mixer=new T.AnimationMixer(character);const actions=gltf.animations.map(clip=>mixer.clipAction(clip));for(const action of actions)action.play();mixer.update(0);character.updateMatrixWorld(true);const box=new T.Box3().setFromObject(character,true),height=box.max.y-box.min.y;if(!Number.isFinite(height)||height<=0)throw Error('角色尺寸無效');const factor=1/height;character.scale.multiplyScalar(factor);character.position.set(-(box.min.x+box.max.x)/2*factor,-box.min.y*factor,-(box.min.z+box.max.z)/2*factor);const content=new T.Group();content.add(character);const ring=new T.Mesh(new T.RingGeometry(.35,.43,48),new T.MeshBasicMaterial({color:0xd1fa9a,transparent:true,opacity:.8,side:T.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.015;ring.visible=false;content.add(ring);const result={content,mixer,actions,ring};models.set(index,result);adjust();return result})();
  loadingModels.set(index,task);try{return await task}finally{loadingModels.delete(index);if(!loadingModels.size){$('loading').hidden=true;downloads.clear()}}
 }
 function tracked(data,ticket){
@@ -67,7 +95,7 @@ async function drain(){controller?.stopProcessVideo();await new Promise(resolve=
 async function rebuildGeometry(){
  if(!active||rebuildingGeometry||!video?.videoWidth)return;
  const w=video.videoWidth,h=video.videoHeight;if(controller.inputWidth===w&&controller.inputHeight===h){video.width=w;video.height=h;layout();return}
- rebuildingGeometry=true;for(const filter of poseFilters)filter.reset();const ticket=epoch;pendingPhoto=false;$('shutter').disabled=true;for(const a of anchors)a.visible=false;current=-1;say('相機方向已改變，正在重新校正圖卡…');
+ rebuildingGeometry=true;interactions.reset();for(const filter of poseFilters)filter.reset();const ticket=epoch;pendingPhoto=false;$('shutter').disabled=true;for(const a of anchors)a.visible=false;current=-1;say('相機方向已改變，正在重新校正圖卡…');
  try{
   await drain();if(ticket!==epoch||!active)return;controller.dispose();controller.worker?.terminate();const {Controller}=await controllerModule;if(ticket!==epoch||!active)return;
   video.width=w;video.height=h;controller=new Controller({inputWidth:w,inputHeight:h,maxTrack:records.length,warmupTolerance:3,missTolerance:4});({dimensions}=controller.addImageTargetsFromBuffer(await targets));
@@ -85,13 +113,14 @@ async function start(){
   if(!controller||controller.inputWidth!==video.videoWidth||controller.inputHeight!==video.videoHeight){controller?.dispose();controller?.worker?.terminate();controller=new Controller({inputWidth:video.videoWidth,inputHeight:video.videoHeight,maxTrack:records.length,warmupTolerance:3,missTolerance:4});({dimensions}=controller.addImageTargetsFromBuffer(bytes))}
   scene=new T.Scene();camera=new T.PerspectiveCamera();scene.add(lights.ambient,lights.sun);anchors=records.map(()=>{const a=new T.Group();a.visible=false;a.matrixAutoUpdate=false;scene.add(a);return a});post=dimensions.map(([w,h])=>new T.Matrix4().compose(new T.Vector3(w/2,h/2,0),new T.Quaternion(),new T.Vector3(w,w,w)));
   renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);$('stage').append(renderer.domElement);layout();say('正在準備辨識運算…');await controller.dummyRun(video);if(ticket!==epoch)return;active=true;connectTracking(ticket,controller);controller.processVideo(video);say('對準任一角色圖卡，不需要掃地板。');last=performance.now();
-  const render=time=>{if(ticket!==epoch||!active)return;if(video.videoWidth!==controller.inputWidth||video.videoHeight!==controller.inputHeight)rebuildGeometry();const dt=Math.min((time-last)/1000,.05);last=time;for(const [index,model] of models){model.mixer.update(dt);applyModel(model,index)}renderer.render(scene,camera);if(pendingPhoto){pendingPhoto=false;capture()}raf=requestAnimationFrame(render)};raf=requestAnimationFrame(render);
+  const render=time=>{if(ticket!==epoch||!active)return;if(video.videoWidth!==controller.inputWidth||video.videoHeight!==controller.inputHeight)rebuildGeometry();const dt=Math.min((time-last)/1000,.05);last=time;for(const [index,model] of models){model.mixer.update(dt);applyModel(model,index)}updateInteraction(time);renderer.render(scene,camera);if(pendingPhoto){pendingPhoto=false;capture()}raf=requestAnimationFrame(render)};raf=requestAnimationFrame(render);
  }catch(error){await stop();say('無法啟動：'+(error.message||error));}finally{busy=false;$('start').disabled=false}
 }
-async function stop(){clearDelivery();const wasActive=active;epoch++;active=false;pendingPhoto=false;taskController?.abort();if(wasActive)await drain();else controller?.stopProcessVideo();cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;video?.remove();video=null;renderer?.dispose();renderer?.domElement.remove();renderer=null;anchors=[];current=-1;$('stage').hidden=true;$('controls').hidden=true;$('welcome').hidden=false;$('photo-preview').hidden=true;$('shutter').disabled=true}
+async function stop(){interactions.reset();interactionVisual=null;clearDelivery();const wasActive=active;epoch++;active=false;pendingPhoto=false;taskController?.abort();if(wasActive)await drain();else controller?.stopProcessVideo();cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;video?.remove();video=null;renderer?.dispose();renderer?.domElement.remove();renderer=null;anchors=[];current=-1;$('stage').hidden=true;$('controls').hidden=true;$('welcome').hidden=false;$('photo-preview').hidden=true;$('shutter').disabled=true}
 function capture(){if(rebuildingGeometry||!video||!renderer||!anchors.some(a=>a.visible&&a.children.length))return;const vw=video.videoWidth,vh=video.videoHeight,{width:w,height:h}=photoSize(vw,vh,innerWidth/innerHeight),scale=Math.max(w/vw,h/vh),sw=w/scale,sh=h/scale,canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');ctx.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,w,h);ctx.drawImage(renderer.domElement,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,w,h);canvas.toBlob(blob=>{if(blob){photos.setPhoto(blob);deliverPhoto(blob,'photo-delivery')}},'image/jpeg',.97)}
 $('start').onclick=start;$('close').onclick=()=>stop();$('switch').onclick=async()=>{if(busy)return;$('switch').disabled=true;try{await stop();facing=facing==='environment'?'user':'environment';await start()}finally{$('switch').disabled=false}};
 $('shutter').onclick=()=>pendingPhoto=true;
+$('interaction-enabled').onchange=()=>{interactions.reset();interactionVisual=null};
 $('size').oninput=()=>changeSettings({size:Number($('size').value)});
 $('rotation').oninput=()=>changeSettings({degrees:normalizeDegrees(Number($('rotation').value))});
 $('turn').onclick=()=>changeSettings({degrees:normalizeDegrees(settings.degrees+45)});
