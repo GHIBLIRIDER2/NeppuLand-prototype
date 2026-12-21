@@ -1,3 +1,4 @@
+import {CollisionOverlay} from './collision-overlay.js?v=4.3.6';
 import {InteractionColors} from './interaction-colors.js?v=4.3.3';
 import {CardInteractions} from './card-interactions.js?v=4.3.5';
 import {deliverPhoto,clearDelivery} from '../kiosk/photo-delivery.js?v=4.3.1';
@@ -18,6 +19,7 @@ let video,stream,renderer,scene,camera,controller,dimensions,post=[],anchors=[],
 let rebuildingGeometry=false;const poseFilters=records.map(()=>new PoseStability());
 const modelErrors=new Map(),models=new Map(),loadingModels=new Map(),lights=createPhotoLighting();let taskController,drainTracking=null;
 const say=text=>{$('status').textContent=text;$('welcome-status').textContent=text};
+const collisionOverlay=new CollisionOverlay();
 const interactions=new CardInteractions({untilSeparated:true});
 const poseUpdatedAt=records.map(()=>-Infinity);
 let interactionVisual=null;
@@ -34,6 +36,7 @@ function updateInteraction(time){
    cards.push({id:index,x:position.x,y:position.y,z:position.z,width:Math.abs(scale.x),sphere:{x:collisionSphere.center.x,y:collisionSphere.center.y,z:collisionSphere.center.z,radius:collisionSphere.radius}});
   }
  }
+ collisionOverlay.sync(cards,scene,$('show-colliders').checked);
  const result=interactions.update(cards,time);
  if(result.trigger){
   for(const id of result.trigger.ids){const model=models.get(id);for(const action of model.actions)action.reset().play()}
@@ -119,10 +122,10 @@ async function start(){
   if(!controller||controller.inputWidth!==video.videoWidth||controller.inputHeight!==video.videoHeight){controller?.dispose();controller?.worker?.terminate();controller=new Controller({inputWidth:video.videoWidth,inputHeight:video.videoHeight,maxTrack:records.length,warmupTolerance:3,missTolerance:4});({dimensions}=controller.addImageTargetsFromBuffer(bytes))}
   scene=new T.Scene();camera=new T.PerspectiveCamera();scene.add(lights.ambient,lights.sun);anchors=records.map(()=>{const a=new T.Group();a.visible=false;a.matrixAutoUpdate=false;scene.add(a);return a});post=dimensions.map(([w,h])=>new T.Matrix4().compose(new T.Vector3(w/2,h/2,0),new T.Quaternion(),new T.Vector3(w,w,w)));
   renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);$('stage').append(renderer.domElement);layout();say('正在準備辨識運算…');await controller.dummyRun(video);if(ticket!==epoch)return;active=true;connectTracking(ticket,controller);controller.processVideo(video);say('對準任一角色圖卡，不需要掃地板。');last=performance.now();
-  const render=time=>{if(ticket!==epoch||!active)return;if(video.videoWidth!==controller.inputWidth||video.videoHeight!==controller.inputHeight)rebuildGeometry();const dt=Math.min((time-last)/1000,.05);last=time;for(const [index,model] of models){model.mixer.update(dt);applyModel(model,index)}updateInteraction(time);renderer.render(scene,camera);if(pendingPhoto){pendingPhoto=false;capture()}raf=requestAnimationFrame(render)};raf=requestAnimationFrame(render);
+  const render=time=>{if(ticket!==epoch||!active)return;if(video.videoWidth!==controller.inputWidth||video.videoHeight!==controller.inputHeight)rebuildGeometry();const dt=Math.min((time-last)/1000,.05);last=time;for(const [index,model] of models){model.mixer.update(dt);applyModel(model,index)}updateInteraction(time);renderer.render(scene,camera);if(pendingPhoto){pendingPhoto=false;collisionOverlay.setEnabled(false);renderer.render(scene,camera);try{capture()}finally{collisionOverlay.setEnabled($('show-colliders').checked);renderer.render(scene,camera)}}raf=requestAnimationFrame(render)};raf=requestAnimationFrame(render);
  }catch(error){await stop();say('無法啟動：'+(error.message||error));}finally{busy=false;$('start').disabled=false}
 }
-async function stop(){for(const model of models.values())model.colors.restore();$('interaction-panel').hidden=true;interactions.reset();interactionVisual=null;clearDelivery();const wasActive=active;epoch++;active=false;pendingPhoto=false;taskController?.abort();if(wasActive)await drain();else controller?.stopProcessVideo();cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;video?.remove();video=null;renderer?.dispose();renderer?.domElement.remove();renderer=null;anchors=[];current=-1;$('stage').hidden=true;$('controls').hidden=true;$('welcome').hidden=false;$('photo-preview').hidden=true;$('shutter').disabled=true}
+async function stop(){collisionOverlay.clear();for(const model of models.values())model.colors.restore();$('interaction-panel').hidden=true;interactions.reset();interactionVisual=null;clearDelivery();const wasActive=active;epoch++;active=false;pendingPhoto=false;taskController?.abort();if(wasActive)await drain();else controller?.stopProcessVideo();cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;video?.remove();video=null;renderer?.dispose();renderer?.domElement.remove();renderer=null;anchors=[];current=-1;$('stage').hidden=true;$('controls').hidden=true;$('welcome').hidden=false;$('photo-preview').hidden=true;$('shutter').disabled=true}
 function capture(){if(rebuildingGeometry||!video||!renderer||!anchors.some(a=>a.visible&&a.children.length))return;const vw=video.videoWidth,vh=video.videoHeight,{width:w,height:h}=photoSize(vw,vh,innerWidth/innerHeight),scale=Math.max(w/vw,h/vh),sw=w/scale,sh=h/scale,canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');ctx.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,w,h);ctx.drawImage(renderer.domElement,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,w,h);canvas.toBlob(blob=>{if(blob){photos.setPhoto(blob);deliverPhoto(blob,'photo-delivery')}},'image/jpeg',.97)}
 $('start').onclick=start;$('close').onclick=()=>stop();$('switch').onclick=async()=>{if(busy)return;$('switch').disabled=true;try{await stop();facing=facing==='environment'?'user':'environment';await start()}finally{$('switch').disabled=false}};
 $('shutter').onclick=()=>pendingPhoto=true;
