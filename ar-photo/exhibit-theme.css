@@ -1,0 +1,32 @@
+/* Exhibition palette: warm paper, botanical linework, slate-blue actions. */
+:root{--exhibit-ink:#283748;--exhibit-muted:#68717a;--exhibit-button:#354b63;--exhibit-border:#d8d9d5;--exhibit-paper:#f6f4ef;color:var(--exhibit-ink);background:var(--exhibit-paper);color-scheme:light}
+body{background:var(--exhibit-paper) url('./assets/orchid-wash.svg') center top/cover fixed no-repeat;color:var(--exhibit-ink);font-family:system-ui,'Noto Sans TC','Microsoft JhengHei',sans-serif}
+h1,h2,h3,header{color:var(--exhibit-ink)}h1{letter-spacing:.015em;font-weight:650}p{color:#4c5965}small,.caption,.note,.subtle,footer,header span{color:var(--exhibit-muted)}a,.text-link,.help a,header a,footer a{color:#354f6c}
+button,.primary,.button,.buttons a,.mobile-ar-link,.backup-action{background:var(--exhibit-button);color:#fff;border:1px solid transparent;border-radius:12px;font-weight:600;box-shadow:0 3px 10px #25384b0b}
+button:hover:not(:disabled),.primary:hover,.button:hover{filter:brightness(1.12)}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #7d95b3;outline-offset:3px}
+input,progress,input[type=range],.xr-bottom input,.lighting-controls input,#load-progress,#media-progress,#xr-media-progress{accent-color:#536d8b}
+input[type=url],input[type=text],select{color:var(--exhibit-ink);background:#ffffffd9;border:1px solid var(--exhibit-border)}
+.welcome,#welcome{position:relative}.welcome header{font-size:13px;letter-spacing:.08em;color:var(--exhibit-muted)}
+.demo-options,#standee-tools,.guide,.entry,#desktop-note,#camera-controls,#result{background:#ffffffc9;border:1px solid var(--exhibit-border);box-shadow:0 8px 28px #30415405;border-radius:16px}
+.demo-options small,.demo-options p,#standee-tools p{color:#596572}
+.mode-switch button{background:#eceeeedb;color:#52606c;border:1px solid #dadfdf;border-radius:10px}
+.mode-switch button[aria-pressed=true]{background:var(--exhibit-button);color:#fff;border-color:var(--exhibit-button)}
+#ar-backup{border-color:#9baaba;background:#ffffffc9}#ar-backup p{color:#435565}.backup-action{background:var(--exhibit-button);color:#fff}
+.banner{background:#eee8dd;border-color:#d4c6b1;color:#594e3e}.banner p{color:#594e3e}
+#view,.scene{background:#e8e9e5;border-color:#ced3d5}#empty{color:var(--exhibit-ink)}
+.tag,.scene-label{background:#e5e8e8;color:#455362}.eyebrow,.guide strong{color:#536d8b}details,footer{border-color:#d6dadb}
+#status{background:#ffffffc9;color:#4c5965;border-color:#758da5}#progress{background:#ffffffde;color:#354f6c}
+#photo-preview{background:var(--exhibit-paper) url('./assets/orchid-wash.svg') center/cover no-repeat;color:var(--exhibit-ink)}#photo-preview p,#photo-preview small,#photo-preview h2{color:#53616e}
+#photo-delivery section{background:#fff!important;border:1px solid var(--exhibit-border);color:var(--exhibit-ink)}
+/* Camera pixels remain unobstructed; only controls get a translucent slate surface. */
+#controls,.xr-bottom{color:#f8fafc}.bottom,.xr-bottom{background:linear-gradient(transparent,#202c3be8)}
+.bottom details,.brightness-control,.interaction-controls,#xr-edit,.lighting-controls,#xr-media-loading{background:#253448e6;border:1px solid #ffffff21;color:#f8fafc}
+#controls p,#controls small,.xr-bottom p,.xr-bottom small,.xr-bottom label{color:#edf2f7}.bottom p{color:#edf2f7}.bottom .interacting{color:#efd5a5}
+.top button,.xr-utility button,#xr-mode-note,.xr-top button{background:#26384ce8;color:#fff;border:1px solid #ffffff24}
+.bottom button,.xr-media-controls button,.xr-bottom .backup-action{background:#4a627d;color:#fff}.bottom summary{color:#f2f5f8}.xr-bottom #xr-light-reset{background:#4a627d;color:#fff}
+#loading{background:#253448e6;color:white}#shutter,.shutter{background:#fff;color:#2b3e52;border-color:#bac5cf;box-shadow:inset 0 0 0 4px #fff,0 0 0 3px #ffffff4d}#shutter:disabled,.shutter:disabled{background:#d9dfe4;color:#7b8792}
+#xr-overlay.xr-interrupted{background:var(--exhibit-paper)}.xr-interrupted #xr-resume{background:var(--exhibit-button);color:#fff}
+#ios-start{background:transparent;border:0;box-shadow:none}
+@media(max-width:600px){body{background-position:65% top}.welcome,#welcome{padding-left:22px;padding-right:22px}}
+.media-picker{background:var(--exhibit-button);color:#fff;border-radius:12px}.xr-media-controls .media-picker{background:#4a627d;color:#fff}.tracking-details,#xr-adjustments{background:#253448e6;color:#f3f6fa}#controls .interacting{color:#efd5a5}
+#controls #status{background:transparent;border:0;color:#edf2f7;box-shadow:none}#xr-overlay #save-status{color:#53616e;text-shadow:none}

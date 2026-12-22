@@ -397,3 +397,8 @@ iPhone 舊版首頁新增「改用前鏡頭合照（無AR）」；在Apple原生
 已整合合照首頁、圖片辨識與kiosk的開啟、AR成功啟動、一般相機啟動及照片成功產生事件。Google Apps Script接收程式與步驟見 [analytics/README.md](analytics/README.md)。先從專用Google試算表建立Apps Script並執行setup，再部署免登入網頁應用程式，將/exec網址填入analytics-config.js。設定前endpoint空白，不會收集或傳送。
 
 統計連線檢查頁：[analytics-status.html](analytics-status.html)。收到回覆才移除本機待傳事件；七天／200筆佇列上限、工作階段閒置30分鐘、裝置比例按page_open計算。IP、MAC、照片、姓名與完整UA均不寫入統計。Google真實部署與手機流程需授權後驗收，Apple原生Quick Look內的成功啟動／拍照無法回報。保留v4.3.8多卡碰撞、球體顯示與大小、持續變色及機台領照片。
+
+
+### v4.4.1 展示視覺調整
+
+按使用者偏好：不使用草綠色／螢光綠按鈕。共用 exhibit-theme.css，暖白紙色、淡蘭花線條背景與深藍灰按鈕，套用 ar-photo 首頁、圖片辨識、kiosk與協助頁。AR相機畫面保持透明，只更換控制面板顏色，不將背景圖案合成到照片。背景為本專案SVG裝飾，不需外部圖片、字型或CDN。未更動NeppuLand根頁和world。統計設定保留Google部署網址；使用統計功能版本仍為4.4.0。
