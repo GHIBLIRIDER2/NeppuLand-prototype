@@ -3,7 +3,7 @@ import {InteractionColors} from './interaction-colors.js?v=4.3.3';
 import {CardInteractions} from './card-interactions.js?v=4.3.5';
 import {deliverPhoto,clearDelivery} from '../kiosk/photo-delivery.js?v=4.3.1';
 import {PoseStability,faceCamera} from './pose-stability.js?v=4.2.2';
-import {readSettings,saveSettings,normalizeDegrees} from './control-settings.js?v=4.2.2';
+import {readSettings,saveSettings,normalizeDegrees} from './control-settings.js?v=4.3.7';
 if('serviceWorker'in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{});
 import * as T from 'three';
 import {GLTFLoader} from '../kiosk/vendor/GLTFLoader.js';
@@ -33,6 +33,7 @@ function updateInteraction(time){
    const position=anchor.getWorldPosition(new T.Vector3()),scale=anchor.getWorldScale(new T.Vector3());
    model.content.updateWorldMatrix(true,false);
    const collisionSphere=model.collider.clone().applyMatrix4(model.content.matrixWorld);
+   collisionSphere.radius*=settings.collisionScale/100;
    cards.push({id:index,x:position.x,y:position.y,z:position.z,width:Math.abs(scale.x),sphere:{x:collisionSphere.center.x,y:collisionSphere.center.y,z:collisionSphere.center.z,radius:collisionSphere.radius}});
   }
  }
@@ -74,6 +75,7 @@ function syncControls(){
  $('brightness').value=settings.brightness;$('brightness-value').textContent=settings.brightness+'%';
  $('orientation').textContent=flat?'圖卡：平放':'圖卡：直立';
  $('orientation').disabled=settings.faceCamera;
+ $('collider-size').value=settings.collisionScale;$('collider-size-value').textContent=settings.collisionScale+'%';
  lights.update({brightness:settings.brightness});
 }
 function applyModel(model,index){
@@ -131,6 +133,7 @@ $('start').onclick=start;$('close').onclick=()=>stop();$('switch').onclick=async
 $('shutter').onclick=()=>pendingPhoto=true;
 $('interaction-enabled').onchange=()=>{interactions.reset();interactionVisual=null};
 $('size').oninput=()=>changeSettings({size:Number($('size').value)});
+$('collider-size').oninput=()=>changeSettings({collisionScale:Number($('collider-size').value)});
 $('rotation').oninput=()=>changeSettings({degrees:normalizeDegrees(Number($('rotation').value))});
 $('turn').onclick=()=>changeSettings({degrees:normalizeDegrees(settings.degrees+45)});
 $('turn-left').onclick=()=>changeSettings({degrees:normalizeDegrees(settings.degrees-45)});
