@@ -1,0 +1,7 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>統計連線檢查</title><style>body{font:18px system-ui;max-width:720px;margin:40px auto;padding:20px;line-height:1.7}button{font:inherit;padding:12px;margin:8px}pre{white-space:pre-wrap}</style><h1>統計連線檢查</h1><p>這個頁面不會自動記錄開啟。按測試後，會以 TEST 站點送出「開啟、AR 啟動、照片產生」各一筆，並實際計入試算表。</p><p id="state"></p><button id="test">送出三筆測試事件</button><button id="retry">重送待傳事件</button><pre id="result"></pre><a href="./">回拍照首頁</a><script type="module">
+import {ANALYTICS_CONFIG} from './analytics-config.js?v=4.4.0';import {createAnalytics} from './analytics-core.js?v=4.4.0';import {sendEvents} from './analytics-transport.js?v=4.4.0';
+const loc={hostname:location.hostname,pathname:location.pathname,search:'?station=TEST'},a=createAnalytics({config:ANALYTICS_CONFIG,loc,send:sendEvents});a.setMode('image-target');
+const state=document.getElementById('state'),result=document.getElementById('result');state.textContent=a.enabled?'設定有效，可以測試。':'尚未設定有效的 Apps Script /exec 網址，或統計已停用。';document.getElementById('test').disabled=!a.enabled;
+async function flush(){result.textContent='正在送出…';await a.flush();result.textContent=a.pending().length?'目前仍有 '+a.pending().length+' 筆待傳，請檢查部署與授權後重試。':'已收到寫入確認，待傳佇列為 0。請到試算表確認 TEST 站點紀錄。'}
+document.getElementById('test').onclick=()=>{for(const type of ['page_open','ar_start','photo'])a.track(type);flush()};document.getElementById('retry').onclick=flush;
+</script></html>

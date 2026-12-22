@@ -1,3 +1,4 @@
+import {analytics} from '../analytics.js?v=4.4.0';
 import {CollisionOverlay} from './collision-overlay.js?v=4.3.6';
 import {InteractionColors} from './interaction-colors.js?v=4.3.3';
 import {CardInteractions} from './card-interactions.js?v=4.3.8';
@@ -9,7 +10,7 @@ import * as T from 'three';
 import {GLTFLoader} from '../kiosk/vendor/GLTFLoader.js';
 import {configureModelTextures} from '../model-textures.js';
 import {downloadAssets} from '../startup-loader.js';
-import {createPhotoActions} from '../photo-actions.js';
+import {createPhotoActions} from '../photo-actions.js?v=4.4.0';
 import {createPhotoLighting} from '../photo-lighting.js';
 import {photoSize} from '../xr-photo.js';
 const $=id=>document.getElementById(id),photos=createPhotoActions({get:$});
@@ -124,7 +125,7 @@ async function start(){
   controllerModule ||= import('../vendor/mindar/mindar-image.prod.js');targets ||= fetch('./assets/cards.mind').then(r=>{if(!r.ok)throw Error('圖卡辨識檔案載入失敗');return r.arrayBuffer()});const [{Controller},bytes]=await Promise.all([controllerModule,targets]);if(ticket!==epoch)return;
   if(!controller||controller.inputWidth!==video.videoWidth||controller.inputHeight!==video.videoHeight){controller?.dispose();controller?.worker?.terminate();controller=new Controller({inputWidth:video.videoWidth,inputHeight:video.videoHeight,maxTrack:records.length,warmupTolerance:3,missTolerance:4});({dimensions}=controller.addImageTargetsFromBuffer(bytes))}
   scene=new T.Scene();camera=new T.PerspectiveCamera();scene.add(lights.ambient,lights.sun);anchors=records.map(()=>{const a=new T.Group();a.visible=false;a.matrixAutoUpdate=false;scene.add(a);return a});post=dimensions.map(([w,h])=>new T.Matrix4().compose(new T.Vector3(w/2,h/2,0),new T.Quaternion(),new T.Vector3(w,w,w)));
-  renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);$('stage').append(renderer.domElement);layout();say('正在準備辨識運算…');await controller.dummyRun(video);if(ticket!==epoch)return;active=true;connectTracking(ticket,controller);controller.processVideo(video);say('對準任一角色圖卡，不需要掃地板。');last=performance.now();
+  renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);$('stage').append(renderer.domElement);layout();say('正在準備辨識運算…');await controller.dummyRun(video);if(ticket!==epoch)return;active=true;analytics.setMode('image-target');analytics.track('ar_start');connectTracking(ticket,controller);controller.processVideo(video);say('對準任一角色圖卡，不需要掃地板。');last=performance.now();
   const render=time=>{if(ticket!==epoch||!active)return;if(video.videoWidth!==controller.inputWidth||video.videoHeight!==controller.inputHeight)rebuildGeometry();const dt=Math.min((time-last)/1000,.05);last=time;for(const [index,model] of models){model.mixer.update(dt);applyModel(model,index)}updateInteraction(time);renderer.render(scene,camera);if(pendingPhoto){pendingPhoto=false;collisionOverlay.setEnabled(false);renderer.render(scene,camera);try{capture()}finally{collisionOverlay.setEnabled($('show-colliders').checked);renderer.render(scene,camera)}}raf=requestAnimationFrame(render)};raf=requestAnimationFrame(render);
  }catch(error){await stop();say('無法啟動：'+(error.message||error));}finally{busy=false;$('start').disabled=false}
 }
