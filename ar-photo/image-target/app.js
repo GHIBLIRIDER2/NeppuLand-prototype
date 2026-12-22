@@ -1,6 +1,6 @@
 import {CollisionOverlay} from './collision-overlay.js?v=4.3.6';
 import {InteractionColors} from './interaction-colors.js?v=4.3.3';
-import {CardInteractions} from './card-interactions.js?v=4.3.5';
+import {CardInteractions} from './card-interactions.js?v=4.3.8';
 import {deliverPhoto,clearDelivery} from '../kiosk/photo-delivery.js?v=4.3.1';
 import {PoseStability,faceCamera} from './pose-stability.js?v=4.2.2';
 import {readSettings,saveSettings,normalizeDegrees} from './control-settings.js?v=4.3.7';
@@ -39,12 +39,13 @@ function updateInteraction(time){
  }
  collisionOverlay.sync(cards,scene,$('show-colliders').checked);
  const result=interactions.update(cards,time);
- if(result.trigger){
-  for(const id of result.trigger.ids){const model=models.get(id);for(const action of model.actions)action.reset().play()}
- }
+ // Several pairs can begin on the same frame; reset each participating model only once.
+ const triggeredIds=new Set(result.triggers.flatMap(pair=>pair.ids));
+ for(const id of triggeredIds){const model=models.get(id);if(model)for(const action of model.actions)action.reset().play()}
+
  interactionVisual=result.active;
  const note=$('interaction-status');
- note.textContent=result.active?result.active.ids.map(id=>records[id].label).join(' ＋ ')+'：互動！同步播放現有動畫':'';
+ note.textContent=result.active?result.active.groups.map(group=>group.map(id=>records[id].label).join(' ＋ ')).join('；')+'：互動！同步播放現有動畫':'';
  $('interaction-panel').hidden=!result.active;
  note.classList.toggle('interacting',!!result.active);
  for(const [index,model]of models){
